@@ -88,7 +88,9 @@ function showNetWorth(accounts, today) {
   const groups = [
     { name: "Cash", color: "series-1", accounts: accounts.filter((account) => account.source === "enable_banking") },
     { name: "Investments", color: "series-2", accounts: accounts.filter((account) => account.source === "trading212") },
-  ].map((group) => ({ ...group, cents: sum(group.accounts.map((account) => account.balance ?? 0)) }));
+  ]
+    .filter((group) => group.accounts.length)
+    .map((group) => ({ ...group, cents: sum(group.accounts.map((account) => account.balance ?? 0)) }));
   const netWorth = sum(groups.map((group) => group.cents));
   const share = (cents) => `${((cents / netWorth) * 100).toLocaleString("nl-NL", { maximumFractionDigits: cents / netWorth < 0.01 ? 1 : 0 })}%`;
 
@@ -154,7 +156,7 @@ function showSummary(forecast, accounts, lastSynced) {
     label: `Average gain per month, next ${average.months} months`,
     value: formatWholeMoney(gain),
     "value-tone": moneyTone(gain),
-    note: `Kept plus Trading 212 growth. Last ${average.months} months: ${formatWholeMoney(pastGain)} per month`,
+    note: `${forecast.has_investments ? "Kept plus Trading 212 growth" : "Income minus costs and one-offs"}. Last ${average.months} months: ${formatWholeMoney(pastGain)} per month`,
     tone: gain >= pastGain ? "good" : "bad",
   });
 
@@ -278,15 +280,19 @@ function showTimeline(rows, granularity) {
   const actual = (key) => rows.map((row) => (row.is_forecast ? null : row[key]));
   const labels = rows.map((row) => row.start);
   const firstForecast = rows.findIndex((row) => row.is_forecast);
-  const hasRanges = rows.some((row) => row.investment_low !== null);
+  const hasRanges = hasInvestments && rows.some((row) => row.investment_low !== null);
 
   document.getElementById("balance-chart").data = {
     labels,
     formatLabel,
     formatValue: formatCompactMoney,
     series: [
-      { name: "Total actual", color: "series-4", endDot: true, values: actual("total") },
-      { name: "Total forecast", color: "series-4", dashed: true, values: joinedForecast(rows, "total") },
+      ...(hasInvestments
+        ? [
+            { name: "Total actual", color: "series-4", endDot: true, values: actual("total") },
+            { name: "Total forecast", color: "series-4", dashed: true, values: joinedForecast(rows, "total") },
+          ]
+        : []),
       ...(hasRanges
         ? [{ name: "Total likely range", color: "series-4", band: { low: joinedForecast(rows, "total_low", "total"), high: joinedForecast(rows, "total_high", "total") } }]
         : []),
@@ -426,7 +432,7 @@ function showSettings(forecast) {
     },
     { name: "trading212_growth", label: "Trading 212 growth", detail: `${percent(investments.portfolio_annual)} per year, dividends included` },
     { name: "likely_ranges", label: "Likely ranges", detail: "Where 8 in 10 Trading 212 outcomes land" },
-  ];
+  ].filter((item) => forecast.has_investments || !["trading212_deposits", "trading212_growth", "likely_ranges"].includes(item.name));
   document.getElementById("settings-list").replaceChildren(
     ...items.map((item) => {
       const row = document.createElement("label");
@@ -586,7 +592,11 @@ function setUpTabs() {
 
 setUpTabs();
 
+let hasInvestments = true;
+
 function showDashboard({ forecast, accounts, last_synced: lastSynced, transaction_count: transactionCount }) {
+  hasInvestments = forecast.has_investments;
+  document.body.classList.toggle("no-investments", !hasInvestments);
   showSummary(forecast, accounts, lastSynced);
   showFooter(forecast, accounts, transactionCount);
   syncSources = { accounts, lastSynced };

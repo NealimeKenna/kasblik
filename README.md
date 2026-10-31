@@ -152,7 +152,8 @@ The start scripts and the setup page in the dashboard cover all of this; these a
 - An [Enable Banking](https://enablebanking.com) application in Production (free for your
   own linked accounts) with its private key. Register `https://localhost:8000/callback` as
   its redirect URL; it doesn't have to load.
-- Optional: a Trading 212 API key and secret with read permissions (Invest or ISA account)
+- Optional: a Trading 212 API key and secret with read permissions (Invest or ISA account); without
+  it, everything about Trading 212 is left out of the dashboard
 - Optional: a free [Tiingo](https://www.tiingo.com) API key for the Trading 212 history
 
 **By hand**, without the start scripts:

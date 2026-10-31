@@ -961,6 +961,8 @@ def past_annual_return(database, value_cents, today):
             "SELECT booking_date, amount_cents FROM transactions WHERE account_id = 'trading212' AND description IN ('DEPOSIT', 'WITHDRAW')"
         )
     ]
+    if not flows:
+        return {"annual": 0, "dividend_annual": 0, "price_annual": 0, "portfolio_annual": 0, "volatility": 0, "since": None, "net_deposits": 0}
     first_date = min(day for day, _ in flows)
     period_days = (today - first_date).days
     net_deposits = sum(cents for _, cents in flows)
@@ -1414,6 +1416,7 @@ def build_forecast(database, months):
         "today": today.isoformat(),
         "first_date": min(cash_flow["date"] for cash_flow in model["cash_flows"]).isoformat(),
         "balance": model["balance_now"],
+        "has_investments": model["investment_return"]["since"] is not None,
         "investments": {
             "value": model["investment_now"],
             "dividends_last_year": sum(cents for paid_on, cents in model["dividend_rows"] if paid_on > (today - timedelta(days=365)).isoformat()),

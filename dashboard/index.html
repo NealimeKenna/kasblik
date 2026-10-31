@@ -112,15 +112,15 @@
           <stat-tile id="tile-fixed"></stat-tile>
           <stat-tile id="tile-variable"></stat-tile>
           <stat-tile id="tile-saving"></stat-tile>
-          <stat-tile id="tile-investments"></stat-tile>
-          <stat-tile id="tile-dividends"></stat-tile>
+          <stat-tile class="investments-only" id="tile-investments"></stat-tile>
+          <stat-tile class="investments-only" id="tile-dividends"></stat-tile>
         </section>
       </div>
 
       <range-filter id="range-filter"></range-filter>
 
       <div class="columns charts" id="charts">
-        <chart-card id="balance-card" heading="Balance" subtitle="Total is bank plus Trading 212. Bank is all connected bank accounts together. Solid is actual, dashed is the forecast. The total's shaded range is the Trading 212 range; the bank forecast has none.">
+        <chart-card id="balance-card" heading="Balance" subtitle="Bank is all connected bank accounts together; with Trading 212, Total adds its value and its shaded likely range. Solid is actual, dashed is the forecast.">
           <line-chart id="balance-chart" aria-label="Bank balance per month, actual and forecast"></line-chart>
         </chart-card>
 
@@ -128,16 +128,16 @@
           <bar-chart id="cash-flow-chart" aria-label="Money in and out per month"></bar-chart>
         </chart-card>
 
-        <chart-card id="investments-card" heading="Trading 212" subtitle="Value against what you put in. The forecast grows at the stocks' past return, the shaded range is where 8 in 10 outcomes land, based on how much the value moved day to day.">
+        <chart-card class="investments-only" id="investments-card" heading="Trading 212" subtitle="Value against what you put in. The forecast grows at the stocks' past return, the shaded range is where 8 in 10 outcomes land, based on how much the value moved day to day.">
           <line-chart id="investments-chart" aria-label="Trading 212 value and money put in, actual and forecast with likely range"></line-chart>
         </chart-card>
 
-        <chart-card id="dividends-card" heading="Trading 212 dividends" subtitle="Received per period, reinvested right away. The forecast uses your past dividend return.">
+        <chart-card class="investments-only" id="dividends-card" heading="Trading 212 dividends" subtitle="Received per period, reinvested right away. The forecast uses your past dividend return.">
           <bar-chart id="dividends-chart" aria-label="Trading 212 dividends per period"></bar-chart>
         </chart-card>
       </div>
 
-      <chart-card id="what-if-card" heading="What if: Trading 212 deposit per month" subtitle="Drag to see what a different monthly deposit does to your bank balance and Trading 212. The charts above follow the slider, the tiles keep your current deposits. This is the forecast's math, not advice.">
+      <chart-card class="investments-only" id="what-if-card" heading="What if: Trading 212 deposit per month" subtitle="Drag to see what a different monthly deposit does to your bank balance and Trading 212. The charts above follow the slider, the tiles keep your current deposits. This is the forecast's math, not advice.">
         <div class="what-if-control">
           <input type="range" id="what-if-deposit" min="0" max="1000" step="5" aria-label="Deposit per month in euros" />
           <output id="what-if-value" for="what-if-deposit"></output>

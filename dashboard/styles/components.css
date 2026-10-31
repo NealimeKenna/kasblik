@@ -1023,3 +1023,11 @@ body.setting-up .status-bar {
 .bank-connections button {
   margin-left: var(--space-2);
 }
+
+body.no-investments .investments-only {
+  display: none;
+}
+
+body.no-investments .tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
