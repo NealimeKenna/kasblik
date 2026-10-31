@@ -1,0 +1,257 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text-primary);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+main {
+  max-width: 2400px;
+  margin: 0 auto;
+  padding: var(--page-padding) var(--page-padding) var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+header.page {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+header.page h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.secondary {
+  color: var(--text-secondary);
+}
+
+.card {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--card-padding);
+}
+
+.hero .label {
+  color: var(--text-secondary);
+}
+
+.hero .value {
+  font-size: clamp(32px, 9vw, 48px);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.share-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin: var(--space-3) 0;
+}
+
+.share-bar > span {
+  flex-basis: 0;
+  min-width: 4px;
+  background: var(--key-color);
+}
+
+.share-bar > span:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.share-bar > span:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.net-worth-parts {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.net-worth-parts th,
+.net-worth-parts td {
+  padding: 2px 0;
+  text-align: end;
+  font-weight: normal;
+}
+
+.net-worth-parts tr > :first-child {
+  text-align: start;
+}
+
+.net-worth-parts td + td {
+  padding-inline-start: var(--space-4);
+}
+
+.net-worth-parts .group > * {
+  padding-top: var(--space-2);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.net-worth-parts .group .legend-key {
+  margin-inline-end: var(--space-2);
+}
+
+.net-worth-parts .account > * {
+  color: var(--text-secondary);
+}
+
+.net-worth-parts .account > :first-child {
+  padding-inline-start: 18px;
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.columns > .tiles {
+  flex: 2 1 560px;
+}
+
+@media (max-width: 560px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.columns > * {
+  flex: 1 1 360px;
+}
+
+.columns.charts > * {
+  flex: 1 1 640px;
+}
+
+.section-heading {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.detail-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: var(--gap);
+}
+
+body {
+  padding-bottom: 44px;
+}
+
+button.link {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+}
+
+button.link:hover {
+  color: var(--text-primary);
+}
+
+.error {
+  color: var(--delta-bad-text);
+}
+
+.sync {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.warning::before {
+  content: "! ";
+  font-weight: 700;
+  color: var(--status-warning);
+}
+
+.sync-log summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.sync-log ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-6);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--baseline) transparent;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--baseline);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

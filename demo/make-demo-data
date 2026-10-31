@@ -1,0 +1,170 @@
+#!/bin/sh
+''''exec "$(dirname "$(readlink -f "$0")")/../.venv/bin/python" "$0" "$@" # '''
+"""Fill a separate home folder with a made-up household, to try the dashboard or take screenshots.
+
+Usage: demo/make-demo-data [FOLDER]   (default demo/home), then
+       FINANCE_FORECAST_HOME=demo/home ./finance-forecast dashboard 8771
+"""
+import calendar
+import importlib.machinery
+import importlib.util
+import json
+import math
+import os
+import random
+import shutil
+import sys
+from datetime import date, datetime, timedelta, timezone
+
+DEMO_DIR = os.path.dirname(os.path.abspath(__file__))
+HOME = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(DEMO_DIR, "home"))
+YEARS_OF_HISTORY = 4
+MAIN = "demo-main"
+JOINT = "demo-joint"
+MAIN_IBAN = "NL00DEMO0000000001"
+JOINT_IBAN = "NL00DEMO0000000002"
+STOCKS = {"DEMOA_US_EQ": 180.0, "DEMOB_US_EQ": 95.0, "DEMOC_US_EQ": 42.0}
+
+shutil.rmtree(HOME, ignore_errors=True)
+os.makedirs(os.path.join(HOME, "config"))
+os.makedirs(os.path.join(HOME, "data"))
+os.environ["FINANCE_FORECAST_HOME"] = HOME
+app_path = os.path.join(DEMO_DIR, "..", "finance-forecast")
+loader = importlib.machinery.SourceFileLoader("finance_forecast", app_path)
+app = importlib.util.module_from_spec(importlib.util.spec_from_loader("finance_forecast", loader))
+loader.exec_module(app)
+
+random.seed(2026)
+today = date.today()
+start = date(today.year - YEARS_OF_HISTORY, 1, 1)
+database = app.open_database()
+database.executemany(
+    "INSERT INTO accounts (id, source, bank, name, iban, currency, consent_valid_until) VALUES (?, 'enable_banking', 'Demo Bank', ?, ?, 'EUR', ?)",
+    [
+        (MAIN, "J. Doe", MAIN_IBAN, (datetime.now(timezone.utc) + timedelta(days=150)).isoformat()),
+        (JOINT, "A. Doe,J. Doe", JOINT_IBAN, (datetime.now(timezone.utc) + timedelta(days=150)).isoformat()),
+    ],
+)
+database.execute("INSERT INTO accounts (id, source, bank, name) VALUES ('trading212', 'trading212', 'Trading 212', 'Invest')")
+
+bank_rows = []
+
+
+def pay(account, day, cents, party, payment_type, other_iban=None):
+    if day > today:
+        return
+    other = {"creditor_account" if cents < 0 else "debtor_account": {"iban": other_iban}} if other_iban else {}
+    raw = {"bank_transaction_code": {"description": payment_type}, **other, "demo": len(bank_rows)}
+    bank_rows.append((f"demo-{len(bank_rows)}", account, day.isoformat(), cents, "EUR", party, f"{party} demo", json.dumps(raw)))
+
+
+def months():
+    month = start
+    while month <= today:
+        yield month
+        month = app.month_start(month, 1)
+
+
+def on_day(month, day):
+    return month.replace(day=min(day, calendar.monthrange(month.year, month.month)[1]))
+
+
+for month in months():
+    years_in = month.year - start.year
+    salary = round(270000 * 1.03**years_in)
+    pay(MAIN, on_day(month, 25), salary + (round(salary * 0.6) if month.month == 5 else 0), "Acme B.V.", "Overschrijving", "NL00ACME0000000009")
+    pay(JOINT, on_day(month, 1), 90000, "A. Doe", "Overschrijving", "NL00DEMO0000000099")
+    pay(MAIN, on_day(month, 2), -90000, "A. Doe,J. Doe", "Online bankieren", JOINT_IBAN)
+    pay(JOINT, on_day(month, 2), 90000, "J. Doe", "Online bankieren", MAIN_IBAN)
+    pay(JOINT, on_day(month, 1), -115000, "Woonstichting Demo", "Incasso")
+    pay(JOINT, on_day(month, 3), -round(11000 + 2000 * math.cos((month.month - 1) / 12 * 2 * math.pi)), "Demo Energie", "Incasso")
+    pay(MAIN, on_day(month, 4), -4500, "Demo Verzekering", "Incasso")
+    pay(MAIN, on_day(month, 8), -2500, "Demo Mobiel", "Incasso")
+    pay(MAIN, on_day(month, 12), -1399, "Netflix", "Incasso")
+    pay(MAIN, on_day(month, 15), -1099, "Spotify", "Incasso")
+    pay(MAIN, on_day(month, 20), -3500, "Sportschool Demo", "Incasso")
+    pay(MAIN, on_day(month, 5), -random.randint(8000, 26000), "Incasso Demo creditcard", "Incasso")
+    if month.month == 3:
+        pay(MAIN, on_day(month, 10), -35000, "Gemeente Demostad", "Incasso")
+    if month >= app.month_start(today, -30):
+        pay(MAIN, on_day(month, 2), -15000, "Trading 212", "Online bankieren")
+    for day in range(1, calendar.monthrange(month.year, month.month)[1] + 1, 3):
+        pay(JOINT, on_day(month, day), -random.randint(1500, 7000), random.choice(["Jumbo Demostad", "Albert Heijn 1234"]), "Betaalautomaat")
+    seasonal = {5: 2.2, 7: 1.4, 9: 1.8, 12: 1.6}.get(month.month, 1)
+    for _ in range(round(random.randint(4, 8) * seasonal)):
+        shop = random.choice(["Coolblue", "Bol.com", "IKEA Demostad", "Restaurant De Haven", "Decathlon", "Steam", "Camping Zonneweide"])
+        pay(MAIN, on_day(month, random.randint(1, 28)), -random.randint(1000, 15000), shop, random.choice(["iDEAL", "Betaalautomaat"]))
+    if random.random() < 0.12:
+        pay(MAIN, on_day(month, random.randint(1, 28)), -random.randint(120000, 260000), random.choice(["Coolblue", "Fietsenwinkel Demo", "Garage Demo"]), "iDEAL")
+    if random.random() < 0.5:
+        pay(MAIN, on_day(month, random.randint(1, 28)), random.randint(1000, 6000), random.choice(["T. Friend", "Webshop refund"]), "Overschrijving")
+
+database.executemany("INSERT INTO transactions VALUES (?, ?, ?, ?, ?, ?, ?, ?)", bank_rows)
+
+trading_days = [start + timedelta(days=offset) for offset in range((today - start).days + 1) if (start + timedelta(days=offset)).weekday() < 5]
+rate = 1.08
+rates = []
+for day in trading_days:
+    rate *= math.exp(random.gauss(0, 0.004))
+    rates.append((day.isoformat(), round(rate, 4)))
+database.executemany("INSERT INTO usd_per_eur VALUES (?, ?)", rates)
+prices = {}
+for ticker, price in STOCKS.items():
+    for day in trading_days:
+        price *= math.exp(random.gauss(0.11 / 252, 0.15 / math.sqrt(252)))
+        prices[(ticker, day)] = price
+database.executemany("INSERT INTO prices VALUES (?, ?, ?)", [(ticker, day.isoformat(), round(close, 4)) for (ticker, day), close in prices.items()])
+
+trading_rows, fills, dividends = [], [], []
+held = {ticker: 0.0 for ticker in STOCKS}
+for month in months():
+    deposit_day = on_day(month, 2)
+    if month < app.month_start(today, -30) or deposit_day > today:
+        continue
+    reference = f"demo-deposit-{month:%Y-%m}"
+    trading_rows.append((reference, "trading212", deposit_day.isoformat(), 15000, "EUR", None, "DEPOSIT", json.dumps({"type": "DEPOSIT", "amount": 150, "reference": reference})))
+    buy_day = next(day for day in trading_days if day >= deposit_day)
+    usd_per_eur = dict(rates)[buy_day.isoformat()]
+    for ticker in STOCKS:
+        quantity = 50 * usd_per_eur / prices[(ticker, buy_day)]
+        held[ticker] += quantity
+        fill_id = f"demo-fill-{month:%Y-%m}-{ticker}"
+        raw = {"fill": {"id": fill_id, "walletImpact": {"currency": "EUR", "netValue": 50.0}}, "order": {"ticker": ticker, "side": "BUY"}}
+        fills.append((fill_id, ticker, quantity, f"{buy_day.isoformat()}T15:00:00.000Z", json.dumps(raw)))
+    if month.month in (3, 6, 9, 12):
+        for ticker in STOCKS:
+            cents = round(held[ticker] * prices[(ticker, buy_day)] / usd_per_eur * 0.006 * 100)
+            dividends.append((f"demo-dividend-{month:%Y-%m}-{ticker}", ticker, cents, on_day(month, 15).isoformat(), "{}"))
+database.executemany("INSERT INTO transactions VALUES (?, ?, ?, ?, ?, ?, ?, ?)", trading_rows)
+database.executemany("INSERT INTO trading212_fills VALUES (?, ?, ?, ?, ?)", fills)
+database.executemany("INSERT INTO trading212_dividends VALUES (?, ?, ?, ?, ?)", [row for row in dividends if row[3] <= today.isoformat()])
+
+for account, opening in ((MAIN, 150000), (JOINT, 150000)):
+    total = sum(cents for _, row_account, _, cents, *_ in bank_rows if row_account == account)
+    database.execute("INSERT INTO balances VALUES (?, ?, ?, 'EUR')", (account, today.isoformat(), opening + total))
+investment = app.investment_values(database, [today.isoformat()])[today.isoformat()]
+database.execute("INSERT INTO balances VALUES ('trading212', ?, ?, 'EUR')", (today.isoformat(), investment))
+database.commit()
+
+budget = {
+    "start_month": f"{app.month_start(today, -6):%Y-%m}",
+    "lines": [
+        {"name": "Salary", "cents": 290000, "match": ["acme"], "until": None, "by_card": False},
+        {"name": "Partner contribution", "cents": 90000, "match": ["a. doe"], "until": None, "by_card": False},
+        {"name": "Rent", "cents": -115000, "match": ["woonstichting"], "until": None, "by_card": False},
+        {"name": "Groceries", "cents": -45000, "match": ["jumbo", "albert heijn"], "until": None, "by_card": False},
+        {"name": "Energy", "cents": -12000, "match": ["energie"], "until": None, "by_card": False},
+        {"name": "Insurance", "cents": -4500, "match": ["verzekering"], "until": None, "by_card": False},
+        {"name": "Phone", "cents": -2500, "match": ["mobiel"], "until": None, "by_card": False},
+        {"name": "Streaming", "cents": -2500, "match": ["netflix", "spotify"], "until": None, "by_card": False},
+        {"name": "Gym", "cents": -3500, "match": ["sportschool"], "until": f"{app.month_start(today, 8):%Y-%m}", "by_card": False},
+        {"name": "Holiday", "cents": -15000, "match": ["camping"], "until": None, "by_card": False},
+    ],
+}
+for name, content in (("budget.json", budget), ("config.json", {})):
+    with open(os.path.join(HOME, "config", name), "w", encoding="utf-8") as file:
+        json.dump(content, file, indent=2)
+with open(app.LAST_SYNC, "w", encoding="utf-8") as file:
+    file.write(datetime.now(timezone.utc).isoformat())
+print(f"Demo household in {HOME}: {len(bank_rows)} bank transactions, {len(fills)} order fills.")
+print(f"Run: FINANCE_FORECAST_HOME={HOME} ./finance-forecast dashboard 8771")

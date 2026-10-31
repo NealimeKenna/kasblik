@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Finance forecast</title>
+    <link rel="stylesheet" href="styles/tokens.css" />
+    <link rel="stylesheet" href="styles/base.css" />
+    <link rel="stylesheet" href="styles/components.css" />
+    <script src="vendor/chart.umd.min.js"></script>
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header class="page">
+        <h1>Finance forecast</h1>
+      </header>
+
+      <section id="setup" class="setup" hidden aria-labelledby="setup-heading">
+        <h2 id="setup-heading">Let's get you set up</h2>
+        <p class="muted">Four steps, the last two optional. Everything you enter stays on this computer.</p>
+
+        <article class="card setup-step" id="setup-step-bank-access">
+          <h3><span class="step-mark"></span>1. Bank access through Enable Banking</h3>
+          <p class="muted">
+            Enable Banking connects to your bank through PSD2 open banking, free for your own accounts.
+            Create an account at <a href="https://enablebanking.com" target="_blank" rel="noopener">enablebanking.com</a>, then an
+            application with environment <strong>Production</strong> and this redirect URL:
+            <code id="setup-redirect-shown"></code>. Activate it by linking your own bank accounts there, and keep the
+            private key file (<code>.pem</code>) it gives you.
+          </p>
+          <form class="setup-form" id="setup-bank-access-form">
+            <label>Application ID <input type="text" id="setup-application-id" required /></label>
+            <label>Private key file <input type="file" id="setup-key-file" accept=".pem" required /></label>
+            <label>Redirect URL <input type="text" id="setup-redirect-url" required /></label>
+            <button type="submit" class="link primary">Save</button>
+            <span class="muted setup-status" aria-live="polite"></span>
+          </form>
+        </article>
+
+        <article class="card setup-step" id="setup-step-connect">
+          <h3><span class="step-mark"></span>2. Connect your bank</h3>
+          <p class="muted">
+            Pick your bank and log in there. Afterwards your browser lands on a page that doesn't load: that's expected.
+            Copy that page's address (click the address bar, then Ctrl+C or Cmd+C), come back here and click
+            "Paste address and connect". Repeat for each bank.
+          </p>
+          <form class="setup-form" id="setup-login-form">
+            <label>Country <input type="text" id="setup-country" value="NL" maxlength="2" size="3" required /></label>
+            <label>Bank <select id="setup-bank" required></select></label>
+            <button type="submit" class="link primary">Get the login link</button>
+            <span class="muted setup-status" aria-live="polite"></span>
+          </form>
+          <p id="setup-login-link" hidden></p>
+          <form class="setup-form" id="setup-finish-form" hidden>
+            <button type="button" class="link primary" id="setup-paste">Paste address and connect</button>
+            <span class="muted">or paste it yourself:</span>
+            <label class="setup-wide">Address you landed on <input type="text" id="setup-landed-url" placeholder="https://localhost:8000/callback?state=...&amp;code=..." required /></label>
+            <button type="submit" class="link primary">Connect</button>
+            <span class="muted setup-status" aria-live="polite"></span>
+          </form>
+          <ul class="muted" id="setup-connected"></ul>
+        </article>
+
+        <article class="card setup-step" id="setup-step-keys">
+          <h3><span class="step-mark"></span>3. Trading 212 and stock prices <span class="muted">(optional)</span></h3>
+          <p class="muted">
+            A Trading 212 API key and secret with read permissions (Settings, API in the Trading 212 app) adds your portfolio.
+            A free <a href="https://www.tiingo.com" target="_blank" rel="noopener">Tiingo</a> key adds its value history.
+          </p>
+          <form class="setup-form" id="setup-keys-form">
+            <label>Trading 212 key <input type="password" id="setup-t212-key" autocomplete="off" /></label>
+            <label>Trading 212 secret <input type="password" id="setup-t212-secret" autocomplete="off" /></label>
+            <label>Tiingo key <input type="password" id="setup-tiingo-key" autocomplete="off" /></label>
+            <button type="submit" class="link primary">Save</button>
+            <span class="muted setup-status" aria-live="polite"></span>
+          </form>
+        </article>
+
+        <article class="card setup-step" id="setup-step-history">
+          <h3><span class="step-mark"></span>4. Older history <span class="muted">(optional)</span></h3>
+          <p class="muted">
+            The bank connection shares up to 2 years at the first login. For older years, ING customers can download a CSV in
+            Mijn ING (Service, "Af- en bijschrijvingen downloaden", comma-separated) and add it here. This can also be done later
+            under Imports &amp; connections.
+          </p>
+          <input type="file" id="setup-history-file" accept=".csv,text/csv" aria-label="History CSV file" />
+          <ul class="import-log" id="setup-history-log"></ul>
+        </article>
+
+        <div class="setup-done">
+          <button type="button" class="link primary" id="setup-done" disabled>Open my dashboard</button>
+          <span class="muted" id="setup-done-note">Connect at least one bank first.</span>
+        </div>
+      </section>
+      <p class="card warning" id="consent-warning" hidden></p>
+      <details class="card sync-log" id="sync-log" hidden>
+        <summary id="sync-summary"></summary>
+        <ul id="sync-lines"></ul>
+      </details>
+
+      <div class="columns">
+        <section class="card hero">
+          <div class="label" id="net-worth-label"></div>
+          <div class="value" id="net-worth"></div>
+          <div class="share-bar" id="net-worth-bar"></div>
+          <table class="net-worth-parts" id="net-worth-parts"></table>
+        </section>
+
+        <section class="tiles">
+          <stat-tile id="tile-income"></stat-tile>
+          <stat-tile id="tile-fixed"></stat-tile>
+          <stat-tile id="tile-variable"></stat-tile>
+          <stat-tile id="tile-saving"></stat-tile>
+          <stat-tile id="tile-investments"></stat-tile>
+          <stat-tile id="tile-dividends"></stat-tile>
+        </section>
+      </div>
+
+      <range-filter id="range-filter"></range-filter>
+
+      <div class="columns charts" id="charts">
+        <chart-card id="balance-card" heading="Balance" subtitle="Total is bank plus Trading 212. Bank is all connected bank accounts together. Solid is actual, dashed is the forecast. The total's shaded range is the Trading 212 range; the bank forecast has none.">
+          <line-chart id="balance-chart" aria-label="Bank balance per month, actual and forecast"></line-chart>
+        </chart-card>
+
+        <chart-card id="cash-flow-card" heading="Money in and out" subtitle="Per period. Transfers between your own accounts left out. Lighter bars are the forecast.">
+          <bar-chart id="cash-flow-chart" aria-label="Money in and out per month"></bar-chart>
+        </chart-card>
+
+        <chart-card id="investments-card" heading="Trading 212" subtitle="Value against what you put in. The forecast grows at the stocks' past return, the shaded range is where 8 in 10 outcomes land, based on how much the value moved day to day.">
+          <line-chart id="investments-chart" aria-label="Trading 212 value and money put in, actual and forecast with likely range"></line-chart>
+        </chart-card>
+
+        <chart-card id="dividends-card" heading="Trading 212 dividends" subtitle="Received per period, reinvested right away. The forecast uses your past dividend return.">
+          <bar-chart id="dividends-chart" aria-label="Trading 212 dividends per period"></bar-chart>
+        </chart-card>
+      </div>
+
+      <chart-card id="what-if-card" heading="What if: Trading 212 deposit per month" subtitle="Drag to see what a different monthly deposit does to your bank balance and Trading 212. The charts above follow the slider, the tiles keep your current deposits. This is the forecast's math, not advice.">
+        <div class="what-if-control">
+          <input type="range" id="what-if-deposit" min="0" max="1000" step="5" aria-label="Deposit per month in euros" />
+          <output id="what-if-value" for="what-if-deposit"></output>
+          <button type="button" class="link" id="what-if-reset">Back to current</button>
+        </div>
+        <p id="what-if-lowest"></p>
+        <data-table id="what-if-table"></data-table>
+      </chart-card>
+
+      <chart-card id="budget-card" heading="Budget" subtitle="Your estimate from the start month on. Once a line's payments recur, the forecast uses the actual amount.">
+        <budget-editor id="budget-editor"></budget-editor>
+      </chart-card>
+
+      <section class="detail-section" aria-labelledby="details-heading">
+        <h2 class="section-heading" id="details-heading">Forecast details</h2>
+        <div class="detail-row">
+          <chart-card heading="Forecast includes" subtitle="Turn parts off to see what each one adds. Saved for the dashboard and the command line.">
+            <div class="scroll-area">
+              <div class="settings" id="settings-list"></div>
+              <p class="muted" id="settings-status" aria-live="polite"></p>
+            </div>
+          </chart-card>
+
+          <chart-card heading="Payments" subtitle="What the forecast repeats, and new payments you can tell it to repeat.">
+            <div class="scroll-area">
+              <div id="recurring-panel" role="tabpanel">
+                <p class="muted panel-note">Same counterparty and amount on the same date, still arriving on time.</p>
+                <data-table id="recurring-table"></data-table>
+              </div>
+              <div id="new-payments-panel" role="tabpanel" hidden>
+                <p class="muted panel-note">Payees or amounts seen for the first time in the last 45 days. Set how often one comes back to forecast it now, instead of after its second payment.</p>
+                <div class="settings" id="new-payments"></div>
+                <p class="muted" id="new-payments-status" aria-live="polite"></p>
+              </div>
+            </div>
+            <div class="tabs" role="tablist" data-tabs="payments">
+              <button type="button" role="tab" data-panel="recurring-panel">Recurring</button>
+              <button type="button" role="tab" data-panel="new-payments-panel">New</button>
+            </div>
+          </chart-card>
+
+          <chart-card heading="One-offs" subtitle="What's behind the one-off allowance.">
+            <div class="scroll-area">
+              <div id="largest-one-offs-panel" role="tabpanel">
+                <p class="muted panel-note">Average per month over the last 3 months. Add match words to a budget line to forecast one exactly.</p>
+                <data-table id="one-offs-table"></data-table>
+              </div>
+              <div id="large-purchases-panel" role="tabpanel" hidden>
+                <p class="muted panel-note">One-offs of € 1.000 or more in the last 3 years. They count in the one-off average unless you tick them as one-time.</p>
+                <div class="settings" id="large-one-offs"></div>
+                <p class="muted" id="large-one-offs-status" aria-live="polite"></p>
+              </div>
+            </div>
+            <div class="tabs" role="tablist" data-tabs="one-offs">
+              <button type="button" role="tab" data-panel="largest-one-offs-panel">Largest recent</button>
+              <button type="button" role="tab" data-panel="large-purchases-panel">Large purchases</button>
+            </div>
+          </chart-card>
+        </div>
+      </section>
+    </main>
+
+    <footer class="status-bar">
+      <span class="sync">
+        <button type="button" class="icon-button" id="sync-button" aria-label="Sync now" title="Sync now">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16" />
+            <path d="M3 21v-5h5" />
+            <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8" />
+            <path d="M21 3v5h-5" />
+          </svg>
+        </button>
+        <span id="updated"></span>
+      </span>
+      <span id="history-since"></span>
+      <span id="transaction-count"></span>
+      <span id="access-until"></span>
+      <span class="info-hover" tabindex="0">
+        <span id="account-count"></span> <span class="info-icon" aria-hidden="true">i</span>
+        <span class="info-popover"><data-table id="accounts-table"></data-table></span>
+      </span>
+      <button type="button" class="footer-button" id="imports-button">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12" />
+          <path d="m7 10 5 5 5-5" />
+          <path d="M5 21h14" />
+        </svg>
+        Imports &amp; connections
+      </button>
+    </footer>
+
+    <dialog id="line-dialog" class="card" aria-labelledby="line-dialog-heading">
+      <header class="line-dialog-header">
+        <h2 id="line-dialog-heading"></h2>
+        <form method="dialog"><button type="submit" class="link">Close</button></form>
+      </header>
+      <form class="line-edit" id="line-edit">
+        <label>Name <input type="text" id="line-name" required /></label>
+        <label>Per month <input type="text" id="line-amount" required /></label>
+        <label class="line-edit-match">Match words <input type="text" id="line-match" placeholder="words in name or description, comma separated" /></label>
+        <label>Ends <input type="month" id="line-until" /></label>
+        <label title="Taken out of the card bill so it counts once"><input type="checkbox" id="line-by-card" /> Paid by credit card</label>
+        <button type="submit" class="link primary">Save</button>
+        <span class="muted" id="line-edit-status" aria-live="polite"></span>
+      </form>
+      <div class="line-summary" id="line-summary"></div>
+      <bar-chart id="line-chart" aria-label="Amount per month for this budget line"></bar-chart>
+      <p class="muted" id="line-transactions-note"></p>
+      <div class="line-transactions">
+        <data-table id="line-transactions"></data-table>
+      </div>
+    </dialog>
+
+    <dialog id="repeat-dialog" class="card" aria-labelledby="repeat-dialog-heading">
+      <form method="dialog">
+        <h2 id="repeat-dialog-heading">How often does this come back?</h2>
+        <p class="muted" id="repeat-payment"></p>
+        <div class="repeat-fields">
+          <label>
+            Every
+            <input type="number" id="repeat-every" min="1" max="99" required />
+          </label>
+          <select id="repeat-unit" aria-label="Unit">
+            <option value="weeks">weeks</option>
+            <option value="months">months</option>
+            <option value="years">years</option>
+          </select>
+        </div>
+        <label class="repeat-until">
+          Ends on
+          <input type="date" id="repeat-until" />
+          <span class="muted">Optional. Leave empty if it keeps going.</span>
+        </label>
+        <div class="dialog-buttons">
+          <button type="submit" class="link" value="one-off" formnovalidate>Make one-off</button>
+          <button type="submit" class="link" value="cancel" formnovalidate>Cancel</button>
+          <button type="submit" class="link primary" value="save">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="imports-dialog" class="card" aria-labelledby="imports-dialog-heading">
+      <header class="line-dialog-header">
+        <h2 id="imports-dialog-heading">Imports &amp; connections</h2>
+        <form method="dialog"><button type="submit" class="link">Close</button></form>
+      </header>
+      <section class="import-item">
+        <h3>Bank connections</h3>
+        <p class="muted">Bank access through PSD2 lasts up to 180 days. Reconnect a bank before it runs out, or connect another one.</p>
+        <ul class="bank-connections" id="bank-connections"></ul>
+        <button type="button" class="link" id="connect-new-bank">Connect another bank</button>
+      </section>
+      <section class="import-item">
+        <h3>Bank history (ING CSV)</h3>
+        <p class="muted">
+          For older transactions than the bank connection shares (only 90 days once the login is older than that). In Mijn ING:
+          Service, "Af- en bijschrijvingen downloaden", pick the account, the earliest "Van datum" and comma-separated CSV.
+          Only days before the connection's first transaction are added, so importing again is safe.
+        </p>
+        <input type="file" id="import-ing-file" accept=".csv,text/csv" aria-label="ING CSV file" />
+        <ul class="import-log" id="import-ing-log"></ul>
+      </section>
+      <section class="import-item">
+        <h3>Credit card transactions (ING CSV)</h3>
+        <p class="muted">
+          Shows what the card bill is made of: budget lines also match card payments, and lines marked "Card" use their
+          actual card amount. The forecast keeps using the card bill from the bank, so an older import doesn't make it
+          wrong. In Mijn ING: the credit card, download transactions (semicolon CSV). Importing again adds only new ones.
+        </p>
+        <input type="file" id="import-card-file" accept=".csv,text/csv" aria-label="Credit card CSV file" />
+        <ul class="import-log" id="import-card-log"></ul>
+      </section>
+    </dialog>
+
+    <dialog id="reconnect-dialog" class="card" aria-labelledby="reconnect-heading">
+      <header class="line-dialog-header">
+        <h2 id="reconnect-heading">Connect a bank</h2>
+        <form method="dialog"><button type="submit" class="link">Close</button></form>
+      </header>
+      <p class="muted">
+        Log in at the bank. Afterwards your browser lands on a page that doesn't load: that's expected. Copy that page's
+        address (click the address bar, then Ctrl+C or Cmd+C), come back here and click "Paste address and connect". Your
+        history and settings stay as they are.
+      </p>
+      <form class="setup-form" id="reconnect-login-form">
+        <label>Country <input type="text" id="reconnect-country" value="NL" maxlength="2" size="3" required /></label>
+        <label>Bank <select id="reconnect-bank" required></select></label>
+        <button type="submit" class="link primary">Get the login link</button>
+        <span class="muted setup-status" aria-live="polite"></span>
+      </form>
+      <p id="reconnect-link" hidden></p>
+      <form class="setup-form" id="reconnect-finish-form" hidden>
+        <button type="button" class="link primary" id="reconnect-paste">Paste address and connect</button>
+        <span class="muted">or paste it yourself:</span>
+        <label class="setup-wide">Address you landed on <input type="text" id="reconnect-landed-url" required /></label>
+        <button type="submit" class="link">Connect</button>
+        <span class="muted setup-status" aria-live="polite"></span>
+      </form>
+    </dialog>
+
+    <dialog id="sync-dialog" class="card" aria-labelledby="sync-dialog-heading">
+      <form method="dialog">
+        <h2 id="sync-dialog-heading">Sync now?</h2>
+        <p class="muted">This fetches new data from every connected source and recalculates the forecast:</p>
+        <ul id="sync-sources"></ul>
+        <p class="muted">Nothing is sent except these requests. Banks limit automatic fetches to about 4 a day per account, so there's no need to sync more than once or twice a day.</p>
+        <div class="dialog-buttons">
+          <button type="submit" class="link" value="cancel">Cancel</button>
+          <button type="submit" class="link primary" value="sync" id="sync-confirm">Sync</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

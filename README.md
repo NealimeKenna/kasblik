@@ -1,0 +1,242 @@
+# finance-forecast
+
+A personal finance dashboard that runs on your own PC. It reads your bank accounts and your
+Trading 212 portfolio, shows where your money goes, and forecasts your balance and net worth
+months and years ahead.
+
+![Dashboard overview with net worth, monthly averages and charts](docs/screenshots/overview.jpg)
+
+*All screenshots show the made-up demo household from [`demo/make-demo-data`](#try-it-with-demo-data).*
+
+- **Your own data, on your own machine.** Bank data comes in through PSD2 open banking
+  (Enable Banking), Trading 212 through its API. Everything is stored locally in SQLite;
+  nothing is sent anywhere except the requests to those services and the price sources.
+- **A forecast you can follow.** Every number can be traced back: tiles break down on hover,
+  every budget line has a details view with its transactions, and each part of the forecast
+  can be switched off to see what it adds.
+- **Built for the Netherlands.** Tested with ING (including the joint account and credit
+  card) and Revolut; holiday pay in May, Dutch money formatting.
+
+## Quick start
+
+You need Python 3.11 or newer. The first start prepares everything (about a minute), then
+opens the dashboard in your browser with a short setup: connect your bank, optionally add
+Trading 212, optionally import older history. After that, starting it simply opens your
+dashboard.
+
+| System | Status | Start it |
+|---|---|---|
+| **Linux** | Tested | Run `./start` in a terminal in this folder. `./start --add-to-menu` adds "Finance forecast" to your application menu, so you can start it without a terminal next time. |
+| **macOS** | Beta, untested | Double-click `start.command` (the first time: right-click, Open, because it's not signed). Needs macOS 12.3 or newer and Python 3.11+ from [python.org](https://www.python.org/downloads/) or Homebrew; the Python that comes with macOS is too old. |
+| **Windows** | Beta, untested | Double-click `start.bat`. Install Python 3.11+ from [python.org](https://www.python.org/downloads/) first and tick "Add python.exe to PATH". |
+
+macOS and Windows support is new and hasn't been tried on a real machine yet. If something
+doesn't work there, please report what the window says.
+
+## Contents
+
+- [Quick start](#quick-start)
+- [What it shows](#what-it-shows)
+- [How the forecast works](#how-the-forecast-works)
+- [Try it with demo data](#try-it-with-demo-data)
+- [Setup](#setup)
+- [Use](#use)
+- [Files](#files)
+- [Limitations](#limitations)
+- [License](#license)
+
+## What it shows
+
+**Net worth and the next 12 months.** Net worth split into cash and investments per account,
+and six tiles with what a month looks like on average over the coming year: fixed income,
+fixed costs, one-off spending, what you keep, Trading 212 growth and dividends, each next to
+the same figure for the past 12 months. Hover or tab to a tile for its breakdown.
+
+![Fixed costs tile with its breakdown per budget line and payment](docs/screenshots/tile-breakdown.png)
+
+**Charts over any period.** Bank and total balance, money in and out, Trading 212 value
+against what you put in, and dividends, actual and forecast, by day, week or month. The
+Trading 212 forecast and the total carry a shaded *likely range*: where 8 in 10 outcomes
+land, based on how much the portfolio moved day to day. Every chart has a table view.
+
+**Budget, what-if and the details behind the forecast.** The budget is edited right in the
+dashboard. Below it, "Forecast includes" switches each part of the forecast on or off,
+"Payments" lists what repeats and lets you mark a new payment as repeating, and "One-offs"
+shows the largest recent ones and lets you tick big purchases as one-time. The what-if
+slider tries a different Trading 212 deposit per month and shows bank, Trading 212 and net
+worth after 1, 5 and 10 years, plus the lowest bank balance on the way. It's the forecast's
+math, not advice.
+
+![What-if slider, budget table and the forecast details blocks](docs/screenshots/what-if-budget-details.jpg)
+
+**Every budget line has a details view** with its budget, what the forecast uses, the
+averages, the amount per month over the last year and the transactions it matched. Its
+name, amount, match words, end month and "paid by credit card" can be edited there.
+
+![Details of the Groceries budget line with its monthly amounts and transactions](docs/screenshots/line-details.jpg)
+
+The footer shows when you last synced, how far the history goes back, when bank access
+ends and the accounts. Sync from there (it asks first and lists what it fetches), or open
+**Imports & connections** for CSV files and to reconnect or add a bank.
+
+## How the forecast works
+
+The forecast contains money that comes back, plus an allowance for one-offs. It runs per
+day, so each payment lands on its own date.
+
+1. **Recurring payments.** Two payments from the same account with the same counterparty and
+   exactly the same amount, a month, a quarter, a year or two weeks apart on the same date
+   (3 days margin, a month for yearly payments). A bill that changes amount, like a credit
+   card, counts once its last 3 payments came monthly, at its average over the last year,
+   unless a fixed amount from the same counterparty still runs. A recurring payment stops as
+   soon as the next one is late. Pin and ATM payments never count. Without a counterparty
+   name, ING's description is used with its period and dates cut off.
+2. **Budget.** From its start month each line counts at its budgeted amount until its real
+   payments recur, then at the actual amount. Before the start month, a line's non-recurring
+   matched spending counts at its average over the last 3 months. A line is linked to
+   transactions by match words (a word in the counterparty name or description, in the same
+   direction: costs match costs, income matches income). A line can have an end month, after
+   which it stops, together with the recurring payments matched to it.
+3. **Credit card.** The card bill from the bank is the total that's forecast. Lines marked
+   "paid by credit card" are taken out of that bill so they count once. Trading 212 deposits
+   paid by card (no matching bank payment within 5 days) are taken out of the next bill too.
+   With an imported card CSV, lines also match card payments and card-paid lines use their
+   actual card amount; an older import never makes the total wrong.
+4. **One-offs.** Spending that isn't recurring and matches no budget line, minus money that
+   came back the same way (refunds, payment requests, gifts). Payments with the joint
+   account's other holder are household transfers and left out, as are purchases of
+   EUR 1.000+ you tick as one-time. The level is the last 3 years' average per month,
+   spread over the calendar like in past full years: each month's median share of its year,
+   so one big purchase doesn't set the pattern.
+5. **New payments.** Something new only counts as recurring after its second payment. You can
+   mark it as repeating right away (every N weeks, months or years, optional end date); once
+   it's detected normally, that takes over.
+6. **Holiday pay.** Every May, on top of the salary: what past salary payers paid extra in
+   May as a share of their usual salary (median over the years), times the current salary.
+   Without a May in the history, the Dutch standard of 8% of a year's salary.
+7. **Trading 212.** Grows at what its stocks returned per year in the past, time-weighted
+   (day by day, deposits left out, so lucky or unlucky deposit timing doesn't count), plus
+   recurring deposits, which leave the bank forecast. Your own return (value against when
+   money went in and out) is shown next to it.
+8. **Transfers between your own accounts** (by IBAN, by a connected account's holder name such
+   as an ING savings account, and anything to or from Trading 212) are left out on both sides.
+
+Every part except recurring payments can be switched off in "Forecast includes"; the
+command line follows the same settings.
+
+**Past Trading 212 value.** Its API only gives today's value, so the history is rebuilt from
+every order fill (shares held on each day), daily closing prices from Tiingo (US stocks),
+the ECB's EUR/USD rate, and the uninvested cash.
+
+## Try it with demo data
+
+`demo/make-demo-data` creates a made-up household with four years of history (salary with
+holiday pay, rent, groceries, subscriptions, one-offs, a joint account and a small
+portfolio) in `demo/home`, kept out of git. It needs no keys or bank accounts:
+
+```sh
+demo/make-demo-data
+FINANCE_FORECAST_HOME=demo/home ./finance-forecast dashboard 8771
+```
+
+`FINANCE_FORECAST_HOME` points the app at another folder for its config and data. The
+demo's Sync button doesn't work, as it has no connections.
+
+## Setup
+
+The start scripts and the setup page in the dashboard cover all of this; these are the details.
+
+**What you need**
+
+- Python 3.11 or newer
+- An [Enable Banking](https://enablebanking.com) application in Production (free for your
+  own linked accounts) with its private key. Register `https://localhost:8000/callback` as
+  its redirect URL; it doesn't have to load.
+- Optional: a Trading 212 API key and secret with read permissions (Invest or ISA account)
+- Optional: a free [Tiingo](https://www.tiingo.com) API key for the Trading 212 history
+
+**By hand**, without the start scripts:
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+./finance-forecast dashboard
+```
+
+On Windows that's `py -m venv .venv`, `.venv\Scripts\pip install -r requirements.txt` and
+`.venv\Scripts\python finance-forecast dashboard`.
+
+The setup page saves the key as `~/.config/finance-forecast/APPLICATION_ID.pem` and the
+settings in `~/.config/finance-forecast/config.json`, both readable only by you. You can also
+write `config.json` yourself:
+
+```json
+{
+  "enable_banking_application_id": "APPLICATION_ID",
+  "redirect_url": "https://localhost:8000/callback",
+  "trading212_api_key": "",
+  "trading212_api_secret": "",
+  "tiingo_api_key": ""
+}
+```
+
+## Use
+
+```sh
+./finance-forecast connect ING          # prints a login link
+./finance-forecast finish 'https://localhost:8000/callback?state=ING&code=...'
+./finance-forecast sync                 # fetch new transactions, balances, prices
+./finance-forecast forecast 12          # forecast in the terminal
+./finance-forecast dashboard            # http://localhost:8770, Ctrl+C stops it
+./finance-forecast import FILE.csv      # older ING history or ING credit card transactions
+```
+
+The commands do the same as the setup page and the dashboard. After logging in at the bank
+you land on a page that doesn't load; copy its full address into `finish`. Starting the dashboard syncs first when the last sync is more than 12 hours
+old. Banks allow about 4 automatic fetches per account per day.
+
+**Older history.** Once your bank login is older than 90 days, PSD2 only shares the last 90
+days. For older years, download a CSV in Mijn ING (Service, "Af- en bijschrijvingen
+downloaden", comma-separated) and import it from the dashboard's Imports & connections or with
+`import`. Only days before the connection's first transaction are added, so importing again
+is safe. The ING credit card's transaction download (semicolon CSV) imports the same way.
+
+`./finance-forecast --help` lists every command and rule.
+
+## Files
+
+| What | Where |
+|---|---|
+| Config and keys | `~/.config/finance-forecast/config.json`, `*.pem` |
+| Budget, forecast settings | `~/.config/finance-forecast/budget.json`, `settings.json` |
+| One-time purchases, repeating payments | `~/.config/finance-forecast/one_time.json`, `repeating.json` |
+| Database, last sync | `~/.local/share/finance-forecast/finance.db`, `last_sync` |
+| Dashboard | `dashboard/` (plain HTML, CSS and web components; Chart.js in `dashboard/vendor/`) |
+
+View choices like the date range, table views, tabs and the what-if slider are kept in the
+browser. Only the code belongs in git; `.gitignore` keeps keys, databases and the demo out.
+
+**Backup.** Back up `~/.config/finance-forecast/` and `~/.local/share/finance-forecast/` to
+your own storage, encrypted if it leaves the house. History older than the bank still
+returns, the budget and the key can't be fetched again. Don't put them in a git hosting
+service, not even a private repository.
+
+## Limitations
+
+- **Personal use only.** Enable Banking's free tier and Tiingo's free plan are for your own
+  use; Tiingo's terms also forbid showing its data to others.
+- **Bank access expires.** PSD2 consent lasts up to 180 days. The dashboard warns 14 days
+  before it ends, with a Reconnect button (or `finance-forecast connect BANK`). Reconnecting keeps
+  your history and settings.
+- **No categories.** ING and Revolut don't send merchant categories; budget match words are
+  the only grouping.
+- **Tiingo allows 50 requests an hour.** The first price download for a large portfolio takes
+  more than one sync; each sync says how many stocks are left.
+- **The forecast extrapolates the past.** One-offs swing 25 to 45% from year to year, and a
+  short Trading 212 history in a rising market gives a high growth rate. Treat it as a
+  direction, not a promise, and nothing in it is financial advice.
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE). Free to use, change and share for noncommercial
+purposes; it may not be sold.
