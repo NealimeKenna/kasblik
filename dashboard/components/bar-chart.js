@@ -1,24 +1,29 @@
 import { ChartElement, token, withAlpha } from "../lib/chart-element.js";
 
 const DENSE_BAR_COUNT = 60;
+const TOP_CORNERS = { topLeft: 4, topRight: 4 };
 
 class BarChart extends ChartElement {
   legendEntries(data) {
-    return data.series.map((series) => ({ name: series.name, color: series.color, shape: "area" }));
+    return data.series.filter((series) => !series.faded).map((series) => ({ name: series.name, color: series.color, shape: "area" }));
   }
 
   chartConfig(data) {
-    const isFaded = (index) => data.fadedFrom !== undefined && index >= data.fadedFrom;
     const isDense = data.labels.length > DENSE_BAR_COUNT;
-    const datasets = data.series.map((series) => {
+    const hasPartAbove = (seriesIndex, index) =>
+      data.series.some((other, otherIndex) => otherIndex > seriesIndex && other.stack === data.series[seriesIndex].stack && other.values[index]);
+    const hasOtherPart = (seriesIndex, index) =>
+      data.series.some((other, otherIndex) => otherIndex !== seriesIndex && other.stack === data.series[seriesIndex].stack && other.values[index]);
+    const datasets = data.series.map((series, seriesIndex) => {
       const color = token(series.color);
       return {
         label: series.name,
         data: series.values,
-        backgroundColor: series.values.map((_, index) => (isFaded(index) ? withAlpha(color, 0.4) : color)),
-        hoverBackgroundColor: series.values.map((_, index) => withAlpha(color, isFaded(index) ? 0.55 : 0.85)),
+        stack: series.stack,
+        backgroundColor: series.faded ? withAlpha(color, 0.4) : color,
+        hoverBackgroundColor: withAlpha(color, series.faded ? 0.55 : 0.85),
         maxBarThickness: 24,
-        borderRadius: { topLeft: 4, topRight: 4 },
+        borderRadius: (context) => (hasPartAbove(seriesIndex, context.dataIndex) ? 0 : TOP_CORNERS),
         borderSkipped: "start",
         borderWidth: isDense ? 0 : { left: 1, right: 1 },
         borderColor: token("surface"),
@@ -26,20 +31,18 @@ class BarChart extends ChartElement {
         barPercentage: 1,
       };
     });
+    const scales = this.axisOptions((value) => data.formatValue(value));
+    const isStacked = data.series.some((series) => series.stack);
 
     return {
       type: "bar",
       data: { labels: data.labels.map(data.formatLabel), datasets },
       options: {
-        scales: this.axisOptions((value) => data.formatValue(value)),
+        scales: { x: { ...scales.x, stacked: isStacked }, y: { ...scales.y, stacked: isStacked } },
       },
       tooltip: {
+        filter: (item) => item.raw !== 0 || !(data.series[item.datasetIndex].faded || hasOtherPart(item.datasetIndex, item.dataIndex)),
         callbacks: {
-          title: (items) => {
-            const index = items[0]?.dataIndex;
-            const label = items[0]?.label ?? "";
-            return isFaded(index) ? `${label} (forecast)` : label;
-          },
           label: (item) => ` ${data.formatValue(item.raw)}  ${item.dataset.label}`,
         },
       },

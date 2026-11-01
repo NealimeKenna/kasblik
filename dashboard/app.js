@@ -279,7 +279,6 @@ function showTimeline(rows, granularity) {
   const formatLabel = (start) => formatPeriod(start, granularity, spansYears);
   const actual = (key) => rows.map((row) => (row.is_forecast ? null : row[key]));
   const labels = rows.map((row) => row.start);
-  const firstForecast = rows.findIndex((row) => row.is_forecast);
   const hasRanges = hasInvestments && rows.some((row) => row.investment_low !== null);
 
   document.getElementById("balance-chart").data = {
@@ -307,6 +306,13 @@ function showTimeline(rows, granularity) {
     key: "is_forecast",
     label: "",
     format: (isForecast) => Object.assign(document.createElement("span"), { className: isForecast ? "forecast-mark" : "muted", textContent: isForecast ? "Forecast" : "Actual" }),
+  };
+  const flowKindColumn = {
+    ...kindColumn,
+    format: (isForecast, row) =>
+      row.is_partly_forecast
+        ? Object.assign(document.createElement("span"), { className: "forecast-mark", textContent: "Actual + forecast" })
+        : kindColumn.format(isForecast),
   };
   document.getElementById("balance-card").table = {
     columns: [
@@ -355,17 +361,18 @@ function showTimeline(rows, granularity) {
     labels,
     formatLabel,
     formatValue: formatCompactMoney,
-    fadedFrom: firstForecast === -1 ? undefined : firstForecast,
     series: [
-      { name: "Money in", color: "series-1", values: rows.map((row) => row.money_in) },
-      { name: "Money out", color: "series-2", values: rows.map((row) => -row.money_out) },
+      { name: "Money in", color: "series-1", stack: "in", values: rows.map((row) => row.money_in - row.forecast_money_in) },
+      { name: "Money in, forecast", color: "series-1", stack: "in", faded: true, values: rows.map((row) => row.forecast_money_in) },
+      { name: "Money out", color: "series-2", stack: "out", values: rows.map((row) => row.forecast_money_out - row.money_out) },
+      { name: "Money out, forecast", color: "series-2", stack: "out", faded: true, values: rows.map((row) => -row.forecast_money_out) },
     ],
   };
 
   document.getElementById("cash-flow-card").table = {
     columns: [
       periodColumn,
-      kindColumn,
+      flowKindColumn,
       { key: "money_in", label: "In", align: "end", signed: true, format: formatMoney },
       { key: "money_out", label: "Out", align: "end", signed: true, format: formatMoney },
       { key: "net", label: "Net", align: "end", signed: true, format: formatMoney },
@@ -377,12 +384,14 @@ function showTimeline(rows, granularity) {
     labels,
     formatLabel,
     formatValue: formatMoney,
-    fadedFrom: firstForecast === -1 ? undefined : firstForecast,
-    series: [{ name: "Dividends", color: "series-3", values: rows.map((row) => row.dividends) }],
+    series: [
+      { name: "Dividends", color: "series-3", stack: "dividends", values: rows.map((row) => row.dividends - row.forecast_dividends) },
+      { name: "Dividends, forecast", color: "series-3", stack: "dividends", faded: true, values: rows.map((row) => row.forecast_dividends) },
+    ],
   };
 
   document.getElementById("dividends-card").table = {
-    columns: [periodColumn, kindColumn, { key: "dividends", label: "Dividends", align: "end", signed: true, format: formatMoney }],
+    columns: [periodColumn, flowKindColumn, { key: "dividends", label: "Dividends", align: "end", signed: true, format: formatMoney }],
     rows,
   };
 }

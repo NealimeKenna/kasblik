@@ -59,7 +59,7 @@ def test_balance_today_matches_bank(demo, model):
     assert row["balance"] == model["balance_now"]
 
 
-@pytest.mark.parametrize("months_ahead", [-3, -1, 1, 4])
+@pytest.mark.parametrize("months_ahead", [-3, -1, 0, 1, 4])
 def test_days_add_up_to_their_month(demo, model, months_ahead):
     month = month_start(model["today"], months_ahead)
     month_end = month_start(month, 1) - timedelta(days=1)
@@ -67,7 +67,10 @@ def test_days_add_up_to_their_month(demo, model, months_ahead):
     days = build_timeline(demo, model, month, month_end, "day")
     for key in ("money_in", "money_out", "one_off", "dividends"):
         assert sum(day[key] for day in days) == pytest.approx(whole[key], abs=len(days)), key
-    assert days[-1]["balance"] == whole["balance"]
+    assert whole["is_partly_forecast"] == (months_ahead == 0 and month_end > model["today"])
+    if not whole["is_partly_forecast"]:
+        assert days[-1]["balance"] == whole["balance"]
+    assert sum(day["forecast_money_out"] for day in days) == whole["forecast_money_out"]
     assert all(row["net"] == row["money_in"] + row["money_out"] for row in days)
 
 
