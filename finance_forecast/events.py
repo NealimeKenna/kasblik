@@ -21,6 +21,14 @@ def card_lines_cents(model, month):
     )
 
 
+def line_payment(model, month, due, expected, spent):
+    today = model["today"]
+    if month != month_start(today):
+        return due, expected
+    left = expected - spent
+    return max(due, today + timedelta(days=1)), left if left * expected > 0 else 0
+
+
 def forecast_events(model, end):
     today, budget_start, settings = model["today"], model["budget_start"], model["settings"]
     events = []
@@ -45,22 +53,22 @@ def forecast_events(model, end):
         month = month_start(today)
         while month <= end and (budget_start is None or month < budget_start):
             last_day = calendar.monthrange(month.year, month.month)[1]
-            for line, cents, due_day in zip(model["lines"], model["line_recent_one_offs"], model["line_due_day"]):
+            for line, expected, spent, due_day in zip(model["lines"], model["line_recent_one_offs"], model["line_spent_one_offs"], model["line_due_day"]):
                 if line_has_ended(line, month):
                     continue
-                due = month.replace(day=min(due_day, last_day))
-                if today < due <= end and round(cents):
+                due, cents = line_payment(model, month, month.replace(day=min(due_day, last_day)), expected, spent)
+                if today < due <= end and due < month_start(month, 1) and round(cents):
                     events.append({"date": due, "cents": round(cents), "label": line["name"], "is_deposit": False, "is_one_off": False})
             month = month_start(month, 1)
     if budget_start is not None:
         month = max(budget_start, month_start(today))
         while month <= end:
             last_day = calendar.monthrange(month.year, month.month)[1]
-            for line, cents, due_day in zip(model["lines"], model["line_forecast"], model["line_due_day"]):
+            for line, expected, spent, due_day in zip(model["lines"], model["line_forecast"], model["line_spent"], model["line_due_day"]):
                 if line_has_ended(line, month):
                     continue
-                due = month.replace(day=min(due_day, last_day))
-                if today < due <= end:
+                due, cents = line_payment(model, month, month.replace(day=min(due_day, last_day)), expected, spent)
+                if today < due <= end and due < month_start(month, 1) and cents:
                     events.append({"date": due, "cents": cents, "label": line["name"], "is_deposit": False, "is_one_off": False})
             month = month_start(month, 1)
     if model["monthly_deposit"]:

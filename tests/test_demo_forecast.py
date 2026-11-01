@@ -4,6 +4,7 @@ import pytest
 
 from finance_forecast.cash_flows import TRADING212_DEPOSIT
 from finance_forecast.dates import month_start
+from finance_forecast.events import forecast_events
 from finance_forecast.forecast import WHAT_IF_YEARS, budget_line_details, build_forecast, what_if
 from finance_forecast.model import build_model
 from finance_forecast.timeline import build_timeline
@@ -98,3 +99,16 @@ def test_budget_line_details_finds_its_payments(demo):
     with pytest.raises(ValueError):
         budget_line_details(demo, 99)
 
+
+def test_current_month_forecasts_what_is_left_of_each_budget_line(demo):
+    today = month_start(date.today(), -2) + timedelta(days=14)
+    model = build_model(demo, today)
+    next_month = month_start(today, 1)
+    events = [event for event in forecast_events(model, month_start(today, 2) - timedelta(days=1)) if event["label"] in ("Groceries", "Rent")]
+    spent = sum(cash_flow["cents"] for cash_flow in model["cash_flows"] if cash_flow["line"] == 3 and month_start(today) <= cash_flow["date"] <= today)
+    assert spent < 0
+    assert [(event["label"], event["date"], event["cents"]) for event in events] == [
+        ("Groceries", today + timedelta(days=1), -45000 - spent),
+        ("Rent", next_month, -115000),
+        ("Groceries", next_month, -45000),
+    ]

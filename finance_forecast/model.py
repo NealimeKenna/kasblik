@@ -91,10 +91,22 @@ def build_model(database, today, monthly_deposit=None):
 
     comparison_start = month_start(today, -BUDGET_COMPARISON_MONTHS)
     line_recent_one_offs = [0] * len(lines)
+    line_spent = [0] * len(lines)
+    line_spent_one_offs = [0] * len(lines)
     for cash_flow in cash_flows:
+        if cash_flow["line"] is None:
+            continue
         is_recurring = (cash_flow["party"].lower(), cash_flow["cents"] < 0) in recurring_sources
-        if cash_flow["line"] is not None and not is_recurring and comparison_start <= cash_flow["date"] < month_start(today):
+        if not is_recurring and comparison_start <= cash_flow["date"] < month_start(today):
             line_recent_one_offs[cash_flow["line"]] += cash_flow["cents"] / BUDGET_COMPARISON_MONTHS
+        if month_start(today) <= cash_flow["date"] <= today:
+            line_spent[cash_flow["line"]] += cash_flow["cents"]
+            if not is_recurring:
+                line_spent_one_offs[cash_flow["line"]] += cash_flow["cents"]
+    for cash_flow in card_flows:
+        is_card_line = cash_flow["line"] is not None and lines[cash_flow["line"]].get("by_card")
+        if is_card_line and month_start(today) <= cash_flow["date"] <= today:
+            line_spent[cash_flow["line"]] += cash_flow["cents"]
 
     latest_balances = (
         "SELECT a.source, b.amount_cents FROM balances b JOIN accounts a ON a.id = b.account_id "
@@ -119,6 +131,8 @@ def build_model(database, today, monthly_deposit=None):
         "line_forecast": [budgeted["cents"] if actual is None else actual for budgeted, actual in zip(lines, line_actual)],
         "line_due_day": line_due_day,
         "line_recent_one_offs": line_recent_one_offs,
+        "line_spent": line_spent,
+        "line_spent_one_offs": line_spent_one_offs,
         "balance_now": sum(cents for source, cents in latest if source == "enable_banking"),
         "investment_now": investment_now,
         "monthly_deposit": monthly_deposit,
