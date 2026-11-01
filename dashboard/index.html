@@ -81,10 +81,10 @@
         <article class="card setup-step" id="setup-step-history">
           <h3><span class="step-mark"></span>4. Older history <span class="muted">(optional)</span></h3>
           <p class="muted">
-            The bank connection shares up to 2 years at the first login. For older years, ING customers can download a CSV in
-            Mijn ING (Service, "Af- en bijschrijvingen downloaden", comma-separated) and add it here. This can also be done later
-            under Imports &amp; connections.
+            The bank connection shares up to 2 years at the first login. For older years, add your bank's CSV download here,
+            if its format is supported. This can also be done later under Imports &amp; connections.
           </p>
+          <ul class="muted import-formats" data-kind="history"></ul>
           <input type="file" id="setup-history-file" accept=".csv,text/csv" aria-label="History CSV file" />
           <ul class="import-log" id="setup-history-log"></ul>
         </article>
@@ -292,22 +292,23 @@
         <button type="button" class="link" id="connect-new-bank">Connect another bank</button>
       </section>
       <section class="import-item">
-        <h3>Bank history (ING CSV)</h3>
+        <h3>Bank history (CSV)</h3>
         <p class="muted">
-          For older transactions than the bank connection shares (only 90 days once the login is older than that). In Mijn ING:
-          Service, "Af- en bijschrijvingen downloaden", pick the account, the earliest "Van datum" and comma-separated CSV.
-          Only days before the connection's first transaction are added, so importing again is safe.
+          For older transactions than the bank connection shares (many banks share only 90 days once the login is older than
+          that). Only days before the connection's first transaction are added, so importing again is safe. Supported:
         </p>
-        <input type="file" id="import-ing-file" accept=".csv,text/csv" aria-label="ING CSV file" />
-        <ul class="import-log" id="import-ing-log"></ul>
+        <ul class="muted import-formats" data-kind="history"></ul>
+        <input type="file" id="import-history-file" accept=".csv,text/csv" aria-label="Bank history CSV file" />
+        <ul class="import-log" id="import-history-log"></ul>
       </section>
       <section class="import-item">
-        <h3>Credit card transactions (ING CSV)</h3>
+        <h3>Credit card transactions (CSV)</h3>
         <p class="muted">
           Shows what the card bill is made of: budget lines also match card payments, and lines marked "Card" use their
           actual card amount. The forecast keeps using the card bill from the bank, so an older import doesn't make it
-          wrong. In Mijn ING: the credit card, download transactions (semicolon CSV). Importing again adds only new ones.
+          wrong. Importing again adds only new ones. Supported:
         </p>
+        <ul class="muted import-formats" data-kind="card"></ul>
         <input type="file" id="import-card-file" accept=".csv,text/csv" aria-label="Credit card CSV file" />
         <ul class="import-log" id="import-card-log"></ul>
       </section>

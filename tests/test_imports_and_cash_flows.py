@@ -5,7 +5,7 @@ import json
 import pytest
 
 from finance_forecast.cash_flows import TRADING212_DEPOSIT, load_card_flows, load_cash_flows
-from finance_forecast.importers import import_csv
+from finance_forecast.importers import IMPORTERS, import_csv
 
 MAIN_IBAN = "NL00TEST0000000001"
 JOINT_IBAN = "NL00TEST0000000002"
@@ -109,3 +109,24 @@ def test_card_paid_trading212_deposit_comes_off_next_card_bill(database):
     add_transaction(database, "main", "2026-02-05", -20000, "Incasso creditcard")
     flows = {flow["party"]: flow for flow in load_cash_flows(database)}
     assert flows["Incasso creditcard"]["cents"] == -15000
+
+
+def test_unknown_csv_format_lists_the_supported_ones(connected):
+    with pytest.raises(SystemExit, match="Supported: ING account history, ING credit card"):
+        import_csv(connected, csv_file(["Datum", "Bedrag"], [["2026-01-01", "1,00"]]), "export.csv")
+
+
+def test_each_supported_format_is_recognised_by_its_columns():
+    first_lines = {
+        "ING account history": csv_file(ACCOUNT_COLUMNS, []).readline(),
+        "ING credit card": csv_file(CARD_COLUMNS, [], delimiter=";").readline(),
+    }
+    assert {name: [importer.name for importer in IMPORTERS if importer.matches(line)] for name, line in first_lines.items()} == {
+        name: [name] for name in first_lines
+    }
+
+
+def test_history_import_needs_a_synced_account(database):
+    add_account(database, "main", MAIN_IBAN, "J. Doe")
+    with pytest.raises(SystemExit, match="nothing synced yet"):
+        import_csv(database, csv_file(ACCOUNT_COLUMNS, [account_row("20251201", "1,00")]), "history.csv")

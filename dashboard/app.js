@@ -730,7 +730,7 @@ async function importFile(event, log) {
 }
 
 for (const [input, log] of [
-  ["import-ing-file", "import-ing-log"],
+  ["import-history-file", "import-history-log"],
   ["import-card-file", "import-card-log"],
 ]) {
   document.getElementById(input).addEventListener("change", (event) => importFile(event, document.getElementById(log)));
@@ -1150,6 +1150,20 @@ function fillCountries(status) {
   }
 }
 
+function showImportFormats(importers) {
+  for (const list of document.querySelectorAll(".import-formats")) {
+    list.replaceChildren(
+      ...importers
+        .filter((importer) => importer.kind === list.dataset.kind)
+        .map((importer) => {
+          const item = document.createElement("li");
+          item.append(Object.assign(document.createElement("strong"), { textContent: importer.name }), `: ${importer.how_to}`);
+          return item;
+        }),
+    );
+  }
+}
+
 function showBankChoices(banks) {
   document.getElementById("setup-bank").replaceChildren(...banks.map((bank) => new Option(bank, bank)));
 }
@@ -1284,6 +1298,7 @@ async function startDashboard() {
 try {
   const status = await fetchDashboard("api/setup");
   fillCountries(status);
+  showImportFormats(status.importers);
   await (status.banks.length ? startDashboard() : runSetup(status));
 } catch (error) {
   showError(error);

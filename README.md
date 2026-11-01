@@ -202,18 +202,23 @@ left out). The money format and currency follow from it; add `"locale": "en-IE"`
 ./finance-forecast sync                 # fetch new transactions, balances, prices
 ./finance-forecast forecast 12          # forecast in the terminal
 ./finance-forecast dashboard            # http://localhost:8770, Ctrl+C stops it
-./finance-forecast import FILE.csv      # older ING history or ING credit card transactions
+./finance-forecast import FILE.csv      # older bank history or credit card transactions
 ```
 
 The commands do the same as the setup page and the dashboard. After logging in at the bank
 you land on a page that doesn't load; copy its full address into `finish`. Starting the dashboard syncs first when the last sync is more than 12 hours
 old. Banks allow about 4 automatic fetches per account per day.
 
-**Older history.** Once your bank login is older than 90 days, PSD2 only shares the last 90
-days. For older years, download a CSV in Mijn ING (Service, "Af- en bijschrijvingen
-downloaden", comma-separated) and import it from the dashboard's Imports & connections or with
-`import`. Only days before the connection's first transaction are added, so importing again
-is safe. The ING credit card's transaction download (semicolon CSV) imports the same way.
+**Older history.** Once your bank login is older than 90 days, many banks only share the
+last 90 days over PSD2. For older years, import your bank's CSV download from the dashboard's
+Imports & connections or with `import`; the format is recognised from its column names. Only
+days before the connection's first transaction are added, so importing again is safe.
+Credit card transaction downloads import the same way. Supported formats:
+
+| Format | Where to download |
+|---|---|
+| ING account history | Mijn ING: Service, "Af- en bijschrijvingen downloaden", the account, the earliest "Van datum", comma-separated CSV (English column names) |
+| ING credit card | Mijn ING: the credit card, download transactions (semicolon CSV, English column names) |
 
 `./finance-forecast --help` lists every command and rule.
 
@@ -264,6 +269,13 @@ node --test "tests/*.test.mjs"     # dashboard amount parsing, Node 22 or newer
 ```
 
 GitHub Actions runs them on every push, on Linux, macOS and Windows.
+
+**Adding a bank's CSV format.** One file in `finance_forecast/importers/`, like `ing.py`: a
+function that turns the CSV rows into transactions (date, amount in cents, currency,
+counterparty, description, the account's IBAN for history, and the original row), and an
+`Importer` entry with the format's name, its column names (that's how a file is recognised),
+the delimiter and where to download it. `add_history` and `add_card_transactions` in
+`common.py` do the rest. Add it to `IMPORTERS` in `importers/__init__.py`, with a test.
 
 ## License
 

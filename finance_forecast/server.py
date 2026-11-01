@@ -26,7 +26,7 @@ from finance_forecast.config import (
 from finance_forecast.database import open_database
 from finance_forecast.enable_banking import APPLICATION_ID_PATTERN, DEFAULT_REDIRECT_URL, finish, list_banks, start_login
 from finance_forecast.forecast import budget_line_details, build_forecast, what_if
-from finance_forecast.importers import import_csv
+from finance_forecast.importers import IMPORTERS, import_csv
 from finance_forecast.model import build_model
 from finance_forecast.region import REGIONS, country_of, region
 from finance_forecast.sync import SYNC_ON_START_AFTER, last_sync_time, sync
@@ -91,6 +91,7 @@ def setup_status(database):
         "tiingo": bool(config.get("tiingo_api_key")),
         "country": country_of(config, database),
         "countries": sorted(REGIONS),
+        "importers": [{"name": importer.name, "kind": importer.kind, "how_to": importer.how_to} for importer in IMPORTERS],
         "transaction_count": database.execute("SELECT COUNT(*) FROM transactions").fetchone()[0],
     }
 
@@ -236,7 +237,7 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
             try:
                 import_csv(open_database(), io.StringIO(content, newline=""), filename)
             except (SystemExit, KeyError, ValueError) as error:
-                failure = str(error) if isinstance(error, SystemExit) else f"this doesn't look like a Mijn ING CSV ({error})"
+                failure = str(error) if isinstance(error, SystemExit) else f"a row doesn't fit the format this CSV looks like ({error})"
         self.send_json({"log": output.getvalue().splitlines(), "error": failure})
 
     def run_setup(self):

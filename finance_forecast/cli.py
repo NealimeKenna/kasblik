@@ -17,9 +17,9 @@ USAGE = """Track spending on your bank accounts (PSD2 via Enable Banking) and Tr
   finance-forecast finish REDIRECT_URL     finish the login with the URL the bank sent you back to, then sync it
   finance-forecast sync                    fetch new transactions and balances from all accounts
   finance-forecast accounts                list connected accounts and when their consent ends
-  finance-forecast import CSV_FILE         add older history from a Mijn ING CSV download (comma-separated), only
-                                           the days before the bank connection's first transaction, or ING credit
-                                           card transactions (semicolon CSV)
+  finance-forecast import CSV_FILE         add older bank history from a CSV download (only the days before the bank
+                                           connection's first transaction) or credit card transactions; supported:
+                                           ING account history, ING credit card
   finance-forecast forecast [MONTHS]       recurring payments and the expected balance per month, 6 months by default
   finance-forecast dashboard [PORT]        open the dashboard in the browser (http://localhost:8770, has a Sync button), Ctrl+C stops it;
                                            syncs first when the last sync is more than 12 hours ago
