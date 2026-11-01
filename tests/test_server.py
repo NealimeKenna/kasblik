@@ -37,7 +37,7 @@ def test_dashboard_files_are_served(base_url, path):
 
 @pytest.mark.parametrize("path, keys", [
     ("/api/dashboard", {"forecast", "region", "accounts", "last_synced", "transaction_count"}),
-    ("/api/setup", {"enable_banking", "banks", "trading212", "country", "countries", "importers", "transaction_count"}),
+    ("/api/setup", {"enable_banking", "banks", "trading212", "country", "countries", "importers", "tested_banks", "transaction_count"}),
     ("/api/what-if?deposit=20000", {"monthly_deposit", "horizons", "lowest_balance"}),
     ("/api/budget-line?index=0", {"line", "forecast", "transactions"}),
 ])

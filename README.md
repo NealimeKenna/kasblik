@@ -277,6 +277,10 @@ counterparty, description, the account's IBAN for history, and the original row)
 the delimiter and where to download it. `add_history` and `add_card_transactions` in
 `common.py` do the rest. Add it to `IMPORTERS` in `importers/__init__.py`, with a test.
 
+**Bank quirks.** `finance_forecast/banks.py` lists the banks that are tested (others show as
+beta) and per-bank description noise to cut off; `payment_kinds.py` maps payment type codes
+and wording to card, cash, direct debit or transfer.
+
 ## License
 
 [PolyForm Noncommercial 1.0.0](LICENSE). Free to use, change and share for noncommercial

@@ -20,6 +20,7 @@ import {
 } from "./lib/format.js";
 
 const CONSENT_WARNING_DAYS = 14;
+let testedBanks = [];
 
 function daysUntil(isoDate) {
   return (new Date(isoDate) - new Date()) / 86_400_000;
@@ -81,7 +82,8 @@ function showConsentWarning(accounts) {
       const item = document.createElement("li");
       const button = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: "Reconnect" });
       button.addEventListener("click", () => openReconnect(bank));
-      item.append(document.createTextNode(`${bank}, access until ${formatDate(validUntil)} `), button);
+      const beta = testedBanks.includes(bank) ? "" : " (beta, untested bank)";
+      item.append(document.createTextNode(`${bank}${beta}, access until ${formatDate(validUntil)} `), button);
       return item;
     }),
   );
@@ -909,7 +911,7 @@ document.getElementById("large-one-offs").addEventListener("change", async (even
 });
 
 const whatIfSlider = document.getElementById("what-if-deposit");
-let currentDepositEuros = 0;
+let currentDeposit = 0;
 let whatIfTimer = null;
 
 function showWhatIfValue() {
@@ -945,8 +947,8 @@ async function loadWhatIf() {
 }
 
 function startWhatIf(forecast) {
-  currentDepositEuros = Math.round(forecast.deposit_now / 500) * 5;
-  whatIfSlider.value = loadStored("what-if-deposit", currentDepositEuros);
+  currentDeposit = Math.round(forecast.deposit_now / 500) * 5;
+  whatIfSlider.value = loadStored("what-if-deposit", currentDeposit);
   showWhatIfValue();
   return loadWhatIf();
 }
@@ -963,7 +965,7 @@ whatIfSlider.addEventListener("input", () => {
 
 document.getElementById("what-if-reset").addEventListener("click", () => {
   forget("what-if-deposit");
-  whatIfSlider.value = currentDepositEuros;
+  whatIfSlider.value = currentDeposit;
   showWhatIfValue();
   loadWhatIf().catch(showError);
   loadTimeline(rangeFilter.value).catch(showError);
@@ -1164,6 +1166,14 @@ function showImportFormats(importers) {
   }
 }
 
+function showTestedBanks(banks) {
+  testedBanks = banks;
+  const names = new Intl.ListFormat("en", { type: "conjunction" }).format(banks);
+  for (const note of document.querySelectorAll(".tested-banks")) {
+    note.textContent = `Tested with ${names}. Other banks connect the same way but are untested (beta): please report what doesn't work.`;
+  }
+}
+
 function showBankChoices(banks) {
   document.getElementById("setup-bank").replaceChildren(...banks.map((bank) => new Option(bank, bank)));
 }
@@ -1299,6 +1309,7 @@ try {
   const status = await fetchDashboard("api/setup");
   fillCountries(status);
   showImportFormats(status.importers);
+  showTestedBanks(status.tested_banks);
   await (status.banks.length ? startDashboard() : runSetup(status));
 } catch (error) {
   showError(error);

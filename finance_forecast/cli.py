@@ -5,13 +5,13 @@ from finance_forecast.config import load_config
 from finance_forecast.database import open_database
 from finance_forecast.enable_banking import connect, finish
 from finance_forecast.forecast import HISTORY_MONTHS, build_forecast
-from finance_forecast.importers import import_csv
+from finance_forecast.importers import IMPORTERS, import_csv
 from finance_forecast.one_offs import ONE_OFF_LEVEL_MONTHS
 from finance_forecast.region import country_of
 from finance_forecast.server import DASHBOARD_PORT, serve_dashboard
 from finance_forecast.sync import sync
 
-USAGE = """Track spending on your bank accounts (PSD2 via Enable Banking) and Trading 212 and forecast it.
+USAGE = f"""Track spending on your bank accounts (PSD2 via Enable Banking) and Trading 212 and forecast it.
 
   finance-forecast connect BANK [COUNTRY]  start the bank login (PSD2 via Enable Banking), country defaults to yours
   finance-forecast finish REDIRECT_URL     finish the login with the URL the bank sent you back to, then sync it
@@ -19,7 +19,7 @@ USAGE = """Track spending on your bank accounts (PSD2 via Enable Banking) and Tr
   finance-forecast accounts                list connected accounts and when their consent ends
   finance-forecast import CSV_FILE         add older bank history from a CSV download (only the days before the bank
                                            connection's first transaction) or credit card transactions; supported:
-                                           ING account history, ING credit card
+                                           {', '.join(importer.name for importer in IMPORTERS)}
   finance-forecast forecast [MONTHS]       recurring payments and the expected balance per month, 6 months by default
   finance-forecast dashboard [PORT]        open the dashboard in the browser (http://localhost:8770, has a Sync button), Ctrl+C stops it;
                                            syncs first when the last sync is more than 12 hours ago

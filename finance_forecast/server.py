@@ -10,6 +10,7 @@ from datetime import date, datetime, timezone
 
 import jwt
 
+from finance_forecast.banks import TESTED_BANKS
 from finance_forecast.config import (
     CONFIG,
     CONFIG_DIR,
@@ -91,6 +92,7 @@ def setup_status(database):
         "tiingo": bool(config.get("tiingo_api_key")),
         "country": country_of(config, database),
         "countries": sorted(REGIONS),
+        "tested_banks": TESTED_BANKS,
         "importers": [{"name": importer.name, "kind": importer.kind, "how_to": importer.how_to} for importer in IMPORTERS],
         "transaction_count": database.execute("SELECT COUNT(*) FROM transactions").fetchone()[0],
     }

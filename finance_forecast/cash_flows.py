@@ -1,7 +1,7 @@
 import json
-import re
 from datetime import date, timedelta
 
+from finance_forecast.banks import clean_description
 from finance_forecast.dates import month_start
 from finance_forecast.payment_kinds import NEVER_RECURRING_KINDS, SHOP_MINIMUM_PAYMENTS, TRANSFER, payment_kind
 
@@ -11,14 +11,13 @@ CARD_BILL_WORDS = ("creditcard", "credit card")
 CARD_REPAYMENT_TYPE = "Payment"
 CARD_POSTING_DELAY = timedelta(days=2)
 BANK_DEPOSIT_MATCH = timedelta(days=5)
-ING_DESCRIPTION_DATES = re.compile(r"\s(?:\d{1,2} [a-z]{3} t/m|Periode|ZIE REKENINGOVERZICHT|Valutadatum)\b.*", re.IGNORECASE | re.DOTALL)
 
 
 def load_cash_flows(database):
     own_ibans = {row[0] for row in database.execute("SELECT iban FROM accounts WHERE iban IS NOT NULL")}
     own_names = {row[0].lower() for row in database.execute("SELECT name FROM accounts WHERE name IS NOT NULL")}
     cash_flows = []
-    for row in database.execute("SELECT t.*, a.source FROM transactions t JOIN accounts a ON a.id = t.account_id WHERE a.source != 'card'"):
+    for row in database.execute("SELECT t.*, a.source, a.bank FROM transactions t JOIN accounts a ON a.id = t.account_id WHERE a.source != 'card'"):
         transaction = json.loads(row["raw"])
         if row["source"] == "trading212":
             if transaction["type"] != "DEPOSIT":
@@ -28,7 +27,7 @@ def load_cash_flows(database):
             has_counterparty_account = True
         else:
             other_account = transaction.get("creditor_account" if row["amount_cents"] < 0 else "debtor_account") or {}
-            party = row["counterparty"] or ING_DESCRIPTION_DATES.sub("", row["description"] or "").strip() or "unknown"
+            party = row["counterparty"] or clean_description(row["bank"], row["description"] or "") or "unknown"
             is_own_account = other_account.get("iban") in own_ibans or party.lower() in own_names
             if is_own_account or any(name in party.lower() for name in OWN_ACCOUNT_NAMES):
                 continue
