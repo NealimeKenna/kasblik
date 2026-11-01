@@ -1,14 +1,18 @@
+import json
 import os
 import sys
+from datetime import date
 from importlib.metadata import version
 
 from kasblik.bank_report import bank_codes_report
 from kasblik.config import load_config
 from kasblik.database import open_database
 from kasblik.enable_banking import connect, finish
-from kasblik.forecast import HISTORY_MONTHS, build_forecast
+from kasblik.forecast import HISTORY_MONTHS, budget_line_details, build_forecast, what_if
 from kasblik.importers import IMPORTERS, import_csv
+from kasblik.mcp_server import serve as serve_mcp
 from kasblik.one_offs import ONE_OFF_LEVEL_MONTHS
+from kasblik.queries import accounts_overview, checked_deposit, timeline
 from kasblik.region import country_of
 from kasblik.server import DASHBOARD_PORT, serve_dashboard
 from kasblik.sync import sync
@@ -27,6 +31,14 @@ USAGE = f"""Track spending on your bank accounts (PSD2 via Enable Banking) and T
                                   syncs first when the last sync is more than 12 hours ago
   kasblik bank-codes              the payment types your banks send, without amounts or names, for a bank report
   kasblik --version               the installed version
+
+For scripts and AI agents (JSON on stdout, amounts in integer cents, negative is money going out):
+  kasblik accounts --json         accounts with balance, consent end and last transaction
+  kasblik forecast [MONTHS] --json  the full forecast the dashboard shows
+  kasblik timeline FROM TO [day|week|month]  money in and out, balance and investments per period
+  kasblik what-if CENTS           a different investment deposit per month, after 1, 5 and 10 years
+  kasblik budget-line INDEX       one budget line's monthly amounts and matched transactions
+  kasblik mcp                     run as an MCP server on stdin and stdout, for agents that support MCP
 
 Transfers between your own accounts are left out. Trading 212 deposits count as money leaving the bank.
 Recurring: two payments with the same counterparty and amount, two weeks, a month, a quarter or a year
@@ -51,6 +63,10 @@ Budget:   ~/.config/kasblik/budget.json
 Database: ~/.local/share/kasblik/finance.db
 Set KASBLIK_HOME to keep config and data in another folder instead (its config/ and data/), for
 example the demo: demo/make-demo-data, then KASBLIK_HOME=demo/home ./kasblik dashboard 8771"""
+
+
+def print_json(data):
+    print(json.dumps(data, indent=2, ensure_ascii=False, default=str))
 
 
 def list_accounts(database):
@@ -88,34 +104,48 @@ def main():
     if arguments == ["--version"]:
         print(f"kasblik {version('kasblik')}")
         return
+    wants_json = "--json" in arguments
+    arguments = [argument for argument in arguments if argument != "--json"]
     config = load_config()
     database = open_database()
-    match arguments:
-        case ["connect", bank]:
-            country = country_of(config, database)
-            if country is None:
-                sys.exit("No country known yet: kasblik connect BANK COUNTRY")
-            connect(config, bank, country)
-        case ["connect", bank, country]:
-            connect(config, bank, country.upper())
-        case ["finish", redirect_url]:
-            finish(config, database, redirect_url)
-        case ["sync"]:
-            sync(config, database)
-        case ["accounts"]:
-            list_accounts(database)
-        case ["import", path]:
-            with open(path, encoding="utf-8-sig", newline="") as file:
-                import_csv(database, file, os.path.basename(path))
-        case ["forecast"]:
-            print_forecast(build_forecast(database, 6))
-        case ["forecast", months]:
-            print_forecast(build_forecast(database, int(months)))
-        case ["dashboard"]:
-            serve_dashboard(DASHBOARD_PORT)
-        case ["dashboard", port]:
-            serve_dashboard(int(port))
-        case ["bank-codes"]:
-            print(bank_codes_report(database))
-        case _:
-            sys.exit(USAGE)
+    try:
+        match arguments:
+            case ["connect", bank]:
+                country = country_of(config, database)
+                if country is None:
+                    sys.exit("No country known yet: kasblik connect BANK COUNTRY")
+                connect(config, bank, country)
+            case ["connect", bank, country]:
+                connect(config, bank, country.upper())
+            case ["finish", redirect_url]:
+                finish(config, database, redirect_url)
+            case ["sync"]:
+                sync(config, database)
+            case ["accounts"] if wants_json:
+                print_json(accounts_overview(database))
+            case ["accounts"]:
+                list_accounts(database)
+            case ["import", path]:
+                with open(path, encoding="utf-8-sig", newline="") as file:
+                    import_csv(database, file, os.path.basename(path))
+            case ["forecast", *months] if len(months) <= 1:
+                forecast = build_forecast(database, int(months[0]) if months else 6)
+                print_json(forecast) if wants_json else print_forecast(forecast)
+            case ["timeline", start, end, *granularity] if len(granularity) <= 1:
+                print_json(timeline(database, date.fromisoformat(start), date.fromisoformat(end), granularity[0] if granularity else "month"))
+            case ["what-if", cents]:
+                print_json(what_if(database, checked_deposit(int(cents))))
+            case ["budget-line", index]:
+                print_json(budget_line_details(database, int(index)))
+            case ["mcp"]:
+                serve_mcp()
+            case ["dashboard"]:
+                serve_dashboard(DASHBOARD_PORT)
+            case ["dashboard", port]:
+                serve_dashboard(int(port))
+            case ["bank-codes"]:
+                print(bank_codes_report(database))
+            case _:
+                sys.exit(USAGE)
+    except ValueError as error:
+        sys.exit(f"kasblik: {error}")

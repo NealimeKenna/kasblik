@@ -29,42 +29,23 @@ from kasblik.enable_banking import APPLICATION_ID_PATTERN, DEFAULT_REDIRECT_URL,
 from kasblik.forecast import budget_line_details, build_forecast, what_if
 from kasblik.importers import IMPORTERS, import_csv
 from kasblik.model import build_model
+from kasblik.queries import accounts_overview, checked_deposit, timeline
 from kasblik.region import REGIONS, country_of, region
 from kasblik.sync import SYNC_ON_START_AFTER, last_sync_time, sync
-from kasblik.timeline import build_timeline
 
 DASHBOARD_DIR = os.path.join(os.path.dirname(os.path.realpath(__file__)), "dashboard")
 DASHBOARD_PORT = 8770
 DASHBOARD_MONTHS = 6
-TIMELINE_GRANULARITIES = ("day", "week", "month")
-TIMELINE_MAX_DAYS = 7320
-WHAT_IF_MAX_DEPOSIT = 1_000_000
 LOCAL_HOST_NAMES = ("localhost", "127.0.0.1")
 
 
 def dashboard_data(database):
-    accounts = [
-        {
-            "source": account["source"],
-            "bank": account["bank"],
-            "name": account["name"],
-            "iban": account["iban"],
-            "consent_valid_until": account["consent_valid_until"],
-            "balance": account["balance"],
-            "last_transaction": account["last_transaction"],
-        }
-        for account in database.execute(
-            "SELECT a.*, (SELECT amount_cents FROM balances WHERE account_id = a.id ORDER BY date DESC LIMIT 1) AS balance, "
-            "(SELECT MAX(booking_date) FROM transactions WHERE account_id = a.id) AS last_transaction "
-            "FROM accounts a ORDER BY a.bank, a.name"
-        )
-    ]
     last_synced = database.execute("SELECT MAX(date) FROM balances").fetchone()[0]
     transaction_count = database.execute("SELECT COUNT(*) FROM transactions").fetchone()[0]
     return {
         "forecast": build_forecast(database, DASHBOARD_MONTHS),
         "region": region(load_config(), database),
-        "accounts": accounts,
+        "accounts": accounts_overview(database),
         "last_synced": last_synced,
         "transaction_count": transaction_count,
     }
@@ -73,10 +54,7 @@ def dashboard_data(database):
 def monthly_deposit(query):
     if "deposit" not in query:
         return None
-    cents = int(query["deposit"][0])
-    if not 0 <= cents <= WHAT_IF_MAX_DEPOSIT:
-        raise ValueError(f"deposit must be 0 to {WHAT_IF_MAX_DEPOSIT} cents")
-    return cents
+    return checked_deposit(int(query["deposit"][0]))
 
 
 def setup_status(database):
@@ -171,15 +149,11 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
         try:
             start = date.fromisoformat(query["from"][0])
             end = date.fromisoformat(query["to"][0])
-            granularity = query["granularity"][0]
-            deposit = monthly_deposit(query)
-            if granularity not in TIMELINE_GRANULARITIES or not start <= end or (end - start).days > TIMELINE_MAX_DAYS:
-                raise ValueError(f"use from <= to, at most {TIMELINE_MAX_DAYS} days, granularity one of {', '.join(TIMELINE_GRANULARITIES)}")
+            rows = timeline(open_database(), start, end, query["granularity"][0], monthly_deposit(query))
         except (KeyError, ValueError) as error:
             self.send_error(400, f"Bad timeline request: {error}")
             return
-        database = open_database()
-        self.send_json(build_timeline(database, build_model(database, date.today(), deposit), start, end, granularity))
+        self.send_json(rows)
 
     def send_budget_line(self, query):
         try:
