@@ -62,6 +62,15 @@ def test_same_party_on_other_account_is_separate():
     assert find_recurring(payments, date(2026, 2, 10), True) == []
 
 
+def test_varying_bill_with_an_amount_repeated_a_year_later_stays_monthly():
+    amounts = [-9000, -11000, -13000, -10000, -12000, -14000, -9500, -10500, -11500, -12500, -13500, -14500]
+    payments = [payment(date(2025, month, 3), cents) for month, cents in zip(range(1, 13), amounts)]
+    payments += [payment(date(2026, 1, 3), -9000), payment(date(2026, 2, 3), -10000)]
+    [recurring] = find_recurring(payments, date(2026, 2, 10), True)
+    assert (recurring["period"], recurring["is_active"]) == ("monthly, varies", True)
+    assert find_recurring(payments, date(2026, 2, 10), False) == []
+
+
 def test_varying_monthly_bill_uses_last_year_average():
     payments = [payment(date(2026, month, 3), cents) for month, cents in ((1, -9000), (2, -11000), (3, -13000))]
     [recurring] = find_recurring(payments, date(2026, 3, 10), True)

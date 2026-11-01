@@ -66,7 +66,10 @@ def find_recurring(cash_flows, today, include_varying_bills):
             repeats = [(gap, later) for earlier, later in zip(group, group[1:]) if (gap := matching_gap(earlier, later)) is not None]
             if repeats:
                 gap, last = repeats[-1]
-                fixed_amounts.append(recurring_payment(gap, last, last["cents"], False, last is group[-1]))
+                is_longer_gap = gap not in ("biweekly", 1)
+                is_part_of_monthly_bill = any(matching_gap(other, last) == 1 or matching_gap(last, other) == 1 for other in payments)
+                if not (is_longer_gap and is_part_of_monthly_bill):
+                    fixed_amounts.append(recurring_payment(gap, last, last["cents"], False, last is group[-1]))
         recurring += fixed_amounts
 
         latest = payments[-VARYING_BILL_PAYMENTS:]

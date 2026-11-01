@@ -29,6 +29,8 @@ def test_demo_recurring_payments_are_found(model):
         TRADING212_DEPOSIT: ("monthly", -15000),
     }
     assert {party: (active[party]["period"], active[party]["cents"]) for party in expected} == expected
+    energy = [payment for payment in model["recurring"] if payment["party"] == "Demo Energie" and payment["is_active"]]
+    assert [payment["period"] for payment in energy] == ["monthly, varies"]
 
 
 def test_demo_groceries_and_own_transfers_are_not_recurring(model):
