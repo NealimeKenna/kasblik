@@ -25,6 +25,9 @@ Found a security problem? Don't open an issue; see [SECURITY.md](SECURITY.md).
   spending, a CSV that isn't recognised) and paste the `kasblik bank-codes` output.
 - **Add a CSV format** for your bank's history or credit card download: one file in
   `src/kasblik/importers/`, see "Adding a bank's CSV format" in the README.
+- **Add an investment platform.** Only Trading 212 is supported so far (code in
+  `src/kasblik/investments/`). Open an issue first: the rest of Kasblik still assumes that one
+  platform in places, so a second one needs a small redesign that's best agreed up front.
 - **Teach Kasblik your bank's payment types:** codes and wording live in
   `src/kasblik/payment_kinds.py`, other bank quirks in `src/kasblik/banks.py`.
 - **Fix a bug or improve something.** For anything bigger than a small fix, open an issue

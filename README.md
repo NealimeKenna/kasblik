@@ -7,16 +7,17 @@
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue)](LICENSE)
 
 A personal finance dashboard that runs on your own PC. It reads your bank accounts and your
-Trading 212 portfolio, shows where your money goes, and forecasts your balance and net worth
-months and years ahead.
+investments, shows where your money goes, and forecasts your balance and net worth months
+and years ahead.
 
 ![Dashboard overview with net worth, monthly averages and charts](docs/screenshots/overview.jpg)
 
 *All screenshots show the made-up demo household from [`demo/make-demo-data`](#try-it-with-demo-data).*
 
 - **Your own data, on your own machine.** Bank data comes in through PSD2 open banking
-  (Enable Banking), Trading 212 through its API. Everything is stored locally in SQLite;
-  nothing is sent anywhere except the requests to those services and the price sources.
+  (Enable Banking), investments through the platform's own API. Everything is stored locally
+  in SQLite; nothing is sent anywhere except the requests to those services and the price
+  sources.
 - **A forecast you can follow.** Every number can be traced back: tiles break down on hover,
   every budget line has a details view with its transactions, and each part of the forecast
   can be switched off to see what it adds.
@@ -24,12 +25,26 @@ months and years ahead.
   account and credit card) and Revolut. Amounts follow your country's format and currency,
   and extra pay like holiday pay or a 13th month is learned from your salary history. Other
   banks and countries work through the same connection but are untested (beta).
+- **Investments in the same forecast.** Your portfolio's value, deposits and dividends sit next
+  to your bank accounts, and its expected growth is part of your net worth forecast.
+
+## What it connects to
+
+| | Supported | Status |
+|---|---|---|
+| **Banks** | Most European banks, through PSD2 open banking via [Enable Banking](https://enablebanking.com) | Tested with ING and Revolut; other banks beta |
+| **Investment platforms** | Trading 212 (Invest and Stocks ISA accounts) | Tested. More platforms can be added |
+| **CSV imports** | ING account history, ING credit card | Tested |
+| **Prices** | [Tiingo](https://www.tiingo.com) closing prices (US stocks), ECB exchange rates | For the history of your investment value |
+
+Is your bank, platform or CSV format missing or not working right? See
+[CONTRIBUTING.md](CONTRIBUTING.md) for how to report it without sharing your financial data.
 
 ## Quick start
 
 You need Python 3.11 or newer. The first start prepares everything (about a minute), then
 opens the dashboard in your browser with a short setup: connect your bank, optionally add
-Trading 212, optionally import older history. After that, starting it simply opens your
+your investment platform, optionally import older history. After that, starting it simply opens your
 dashboard.
 
 | System | Status | Start it |
@@ -48,6 +63,7 @@ starts it from anywhere. Your data stays in the same place either way.
 
 ## Contents
 
+- [What it connects to](#what-it-connects-to)
 - [Quick start](#quick-start)
 - [What it shows](#what-it-shows)
 - [How the forecast works](#how-the-forecast-works)
@@ -63,21 +79,21 @@ starts it from anywhere. Your data stays in the same place either way.
 
 **Net worth and the next 12 months.** Net worth split into cash and investments per account,
 and six tiles with what a month looks like on average over the coming year: fixed income,
-fixed costs, one-off spending, what you keep, Trading 212 growth and dividends, each next to
+fixed costs, one-off spending, what you keep, investment growth and dividends, each next to
 the same figure for the past 12 months. Hover or tab to a tile for its breakdown.
 
 ![Fixed costs tile with its breakdown per budget line and payment](docs/screenshots/tile-breakdown.png)
 
-**Charts over any period.** Bank and total balance, money in and out, Trading 212 value
+**Charts over any period.** Bank and total balance, money in and out, investment value
 against what you put in, and dividends, actual and forecast, by day, week or month. The
-Trading 212 forecast and the total carry a shaded *likely range*: where 8 in 10 outcomes
+investment forecast and the total carry a shaded *likely range*: where 8 in 10 outcomes
 land, based on how much the portfolio moved day to day. Every chart has a table view.
 
 **Budget, what-if and the details behind the forecast.** The budget is edited right in the
 dashboard. Below it, "Forecast includes" switches each part of the forecast on or off,
 "Payments" lists what repeats and lets you mark a new payment as repeating, and "One-offs"
 shows the largest recent ones and lets you tick big purchases as one-time. The what-if
-slider tries a different Trading 212 deposit per month and shows bank, Trading 212 and net
+slider tries a different investment deposit per month and shows bank, investments and net
 worth after 1, 5 and 10 years, plus the lowest bank balance on the way. It's the forecast's
 math, not advice.
 
@@ -116,14 +132,14 @@ day, so each payment lands on its own date.
    direction: costs match costs, income matches income). A line can have an end month, after
    which it stops, together with the recurring payments matched to it.
 3. **Credit card.** The card bill from the bank is the total that's forecast. Lines marked
-   "paid by credit card" are taken out of that bill so they count once. Trading 212 deposits
+   "paid by credit card" are taken out of that bill so they count once. Investment deposits
    paid by card (no matching bank payment within 5 days) are taken out of the next bill too.
    With an imported card CSV, lines also match card payments and card-paid lines use their
    actual card amount; an older import never makes the total wrong.
 4. **One-offs.** Spending that isn't recurring and matches no budget line, minus money that
    came back the same way (refunds, payment requests, gifts). Payments with the joint
    account's other holder are household transfers and left out, as are purchases of
-   EUR 1.000+ you tick as one-time. The level is the last 3 years' average per month,
+   1,000 or more (in your currency) you tick as one-time. The level is the last 3 years' average per month,
    spread over the calendar like in past full years: each month's median share of its year,
    so one big purchase doesn't set the pattern.
 5. **New payments.** Something new only counts as recurring after its second payment. You can
@@ -133,19 +149,20 @@ day, so each payment lands on its own date.
    payers paid at least 20% extra, as a share of their usual salary (median over the years),
    times the current salary. In the Netherlands, without a May in the history yet, the legal
    minimum of 8% of a year's salary in May.
-7. **Trading 212.** Grows at what its stocks returned per year in the past, time-weighted
+7. **Investments.** Grow at what the holdings returned per year in the past, time-weighted
    (day by day, deposits left out, so lucky or unlucky deposit timing doesn't count), plus
    recurring deposits, which leave the bank forecast. Your own return (value against when
    money went in and out) is shown next to it.
 8. **Transfers between your own accounts** (by IBAN, by a connected account's holder name such
-   as an ING savings account, and anything to or from Trading 212) are left out on both sides.
+   as an ING savings account, and anything to or from your investment platform) are left
+   out on both sides.
 
 Every part except recurring payments can be switched off in "Forecast includes"; the
 command line follows the same settings.
 
-**Past Trading 212 value.** Its API only gives today's value, so the history is rebuilt from
-every order fill (shares held on each day), daily closing prices from Tiingo (US stocks),
-the ECB's EUR/USD rate, and the uninvested cash.
+**Past investment value.** Trading 212's API only gives today's value, so the history is
+rebuilt from every order fill (shares held on each day), daily closing prices from Tiingo
+(US stocks), the ECB's EUR/USD rate, and the uninvested cash.
 
 ## Try it with demo data
 
@@ -171,9 +188,9 @@ The start scripts and the setup page in the dashboard cover all of this; these a
 - An [Enable Banking](https://enablebanking.com) application in Production (free for your
   own linked accounts) with its private key. Register `https://localhost:8000/callback` as
   its redirect URL; it doesn't have to load.
-- Optional: a Trading 212 API key and secret with read permissions (Invest or ISA account); without
-  it, everything about Trading 212 is left out of the dashboard
-- Optional: a free [Tiingo](https://www.tiingo.com) API key for the Trading 212 history
+- Optional, for investments: a Trading 212 API key and secret with read permissions (Invest
+  or Stocks ISA account); without it, everything about investments is left out of the dashboard
+- Optional: a free [Tiingo](https://www.tiingo.com) API key for the history of your investment value
 
 **By hand**, without the start scripts:
 
@@ -214,7 +231,7 @@ left out). The money format and currency follow from it; add `"locale": "en-IE"`
 ./kasblik forecast 12          # forecast in the terminal
 ./kasblik dashboard            # http://localhost:8770, Ctrl+C stops it
 ./kasblik import FILE.csv      # older bank history or credit card transactions
-./kasblik bank-codes            # payment types your banks send, for a bank report
+./kasblik bank-codes           # payment types your banks send, for a bank report
 ```
 
 The commands do the same as the setup page and the dashboard. After logging in at the bank
@@ -261,13 +278,13 @@ service, not even a private repository.
   before it ends, with a Reconnect button (or `kasblik connect BANK`). Reconnecting keeps
   your history and settings.
 - **One currency.** All accounts are added up in your country's currency, without
-  converting. Trading 212 values assume a euro account.
+  converting. Investment values assume a euro account.
 - **No categories.** ING and Revolut don't send merchant categories; budget match words are
   the only grouping.
 - **Tiingo allows 50 requests an hour.** The first price download for a large portfolio takes
   more than one sync; each sync says how many stocks are left.
 - **The forecast extrapolates the past.** One-offs swing 25 to 45% from year to year, and a
-  short Trading 212 history in a rising market gives a high growth rate. Treat it as a
+  short investment history in a rising market gives a high growth rate. Treat it as a
   direction, not a promise, and nothing in it is financial advice.
 
 ## Development
