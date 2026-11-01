@@ -3,14 +3,14 @@ import os
 from datetime import date
 from pathlib import Path
 
-HOME_OVERRIDE = os.environ.get("FINANCE_FORECAST_HOME")
-CONFIG_DIR = os.path.join(HOME_OVERRIDE, "config") if HOME_OVERRIDE else os.path.expanduser("~/.config/finance-forecast")
+HOME_OVERRIDE = os.environ.get("KASBLIK_HOME")
+CONFIG_DIR = os.path.join(HOME_OVERRIDE, "config") if HOME_OVERRIDE else os.path.expanduser("~/.config/kasblik")
 CONFIG = os.path.join(CONFIG_DIR, "config.json")
 BUDGET = os.path.join(CONFIG_DIR, "budget.json")
 SETTINGS = os.path.join(CONFIG_DIR, "settings.json")
 ONE_TIME = os.path.join(CONFIG_DIR, "one_time.json")
 REPEATING = os.path.join(CONFIG_DIR, "repeating.json")
-DATABASE = os.path.join(HOME_OVERRIDE, "data", "finance.db") if HOME_OVERRIDE else os.path.expanduser("~/.local/share/finance-forecast/finance.db")
+DATABASE = os.path.join(HOME_OVERRIDE, "data", "finance.db") if HOME_OVERRIDE else os.path.expanduser("~/.local/share/kasblik/finance.db")
 LAST_SYNC = os.path.join(os.path.dirname(DATABASE), "last_sync")
 DEFAULT_SETTINGS = {
     "budget": True,

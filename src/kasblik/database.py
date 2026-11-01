@@ -2,7 +2,7 @@ import os
 import sqlite3
 from decimal import Decimal
 
-from finance_forecast.config import DATABASE
+from kasblik.config import DATABASE
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS accounts (

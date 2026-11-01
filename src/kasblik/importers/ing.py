@@ -1,7 +1,7 @@
 import re
 
-from finance_forecast.database import to_cents
-from finance_forecast.importers.common import CARD, HISTORY, Importer, add_card_transactions, add_history
+from kasblik.database import to_cents
+from kasblik.importers.common import CARD, HISTORY, Importer, add_card_transactions, add_history
 
 CARD_ACCOUNT_NUMBER = re.compile(r"CreditCard_(\d+)_")
 ING_CSV_PAYMENT_TYPES = {

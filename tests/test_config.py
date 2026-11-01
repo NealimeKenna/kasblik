@@ -3,7 +3,7 @@ import os
 
 import pytest
 
-from finance_forecast import config
+from kasblik import config
 
 
 @pytest.fixture(autouse=True)

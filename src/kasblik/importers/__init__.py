@@ -1,7 +1,7 @@
 import csv
 import sys
 
-from finance_forecast.importers import ing
+from kasblik.importers import ing
 
 IMPORTERS = [*ing.IMPORTERS]
 

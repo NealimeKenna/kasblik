@@ -1,14 +1,14 @@
 import re
 from datetime import date
 
-from finance_forecast.cash_flows import TRADING212_DEPOSIT, load_card_flows, load_cash_flows
-from finance_forecast.config import ONE_TIME, load_budget, load_config, load_marked, load_repeating, load_settings
-from finance_forecast.dates import month_start
-from finance_forecast.extra_pay import extra_pay
-from finance_forecast.investments.returns import past_annual_return
-from finance_forecast.one_offs import one_off_season
-from finance_forecast.recurring import cadence_label, date_tolerance, find_recurring, next_date
-from finance_forecast.region import country_of
+from kasblik.cash_flows import TRADING212_DEPOSIT, load_card_flows, load_cash_flows
+from kasblik.config import ONE_TIME, load_budget, load_config, load_marked, load_repeating, load_settings
+from kasblik.dates import month_start
+from kasblik.extra_pay import extra_pay
+from kasblik.investments.returns import past_annual_return
+from kasblik.one_offs import one_off_season
+from kasblik.recurring import cadence_label, date_tolerance, find_recurring, next_date
+from kasblik.region import country_of
 
 NAME_TITLES = re.compile(r"^(?:dhr|hr|mevr|mw|mr|mrs|ms|miss|dr|herr|frau|mme|mlle|sr|sra|srta|sig|sig\.ra)\.?\s+", re.IGNORECASE)
 BUDGET_COMPARISON_MONTHS = 3

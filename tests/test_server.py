@@ -7,7 +7,7 @@ import urllib.request
 
 import pytest
 
-from finance_forecast.server import DASHBOARD_DIR, DashboardHandler
+from kasblik.server import DASHBOARD_DIR, DashboardHandler
 
 
 @pytest.fixture(scope="module")

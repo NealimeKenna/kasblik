@@ -3,12 +3,12 @@ setlocal
 cd /d "%~dp0"
 set PORT=8770
 set URL=http://localhost:%PORT%/
-echo finance-forecast on Windows is in beta and untested. Please report anything that doesn't work.
+echo kasblik on Windows is in beta and untested. Please report anything that doesn't work.
 
 where py >nul 2>nul && (set PYTHON=py -3) || (set PYTHON=python)
 %PYTHON% -c "import sys; sys.exit(sys.version_info < (3, 11))" >nul 2>nul
 if errorlevel 1 (
-    echo finance-forecast needs Python 3.11 or newer. Install it from python.org ^(tick "Add python.exe to PATH"^), then start again.
+    echo kasblik needs Python 3.11 or newer. Install it from python.org ^(tick "Add python.exe to PATH"^), then start again.
     pause
     exit /b 1
 )
@@ -41,4 +41,4 @@ if not errorlevel 1 (
 )
 
 echo Starting the dashboard on %URL% (close this window to stop it)
-".venv\Scripts\python.exe" finance-forecast dashboard %PORT%
+".venv\Scripts\python.exe" kasblik dashboard %PORT%

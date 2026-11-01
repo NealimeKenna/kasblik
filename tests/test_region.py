@@ -1,7 +1,7 @@
 import pytest
 
-from finance_forecast.model import name_key
-from finance_forecast.region import region
+from kasblik.model import name_key
+from kasblik.region import region
 
 
 @pytest.fixture

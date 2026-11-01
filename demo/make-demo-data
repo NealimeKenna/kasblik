@@ -3,7 +3,7 @@
 """Fill a separate home folder with a made-up household, to try the dashboard or take screenshots.
 
 Usage: demo/make-demo-data [FOLDER]   (default demo/home), then
-       FINANCE_FORECAST_HOME=demo/home ./finance-forecast dashboard 8771
+       KASBLIK_HOME=demo/home ./kasblik dashboard 8771
 """
 import calendar
 import json
@@ -26,12 +26,12 @@ STOCKS = {"DEMOA_US_EQ": 180.0, "DEMOB_US_EQ": 95.0, "DEMOC_US_EQ": 42.0}
 shutil.rmtree(HOME, ignore_errors=True)
 os.makedirs(os.path.join(HOME, "config"))
 os.makedirs(os.path.join(HOME, "data"))
-os.environ["FINANCE_FORECAST_HOME"] = HOME
-sys.path.insert(0, os.path.dirname(DEMO_DIR))
-from finance_forecast.config import LAST_SYNC
-from finance_forecast.database import open_database
-from finance_forecast.dates import month_start
-from finance_forecast.investments.returns import investment_values
+os.environ["KASBLIK_HOME"] = HOME
+sys.path.insert(0, os.path.join(os.path.dirname(DEMO_DIR), "src"))
+from kasblik.config import LAST_SYNC
+from kasblik.database import open_database
+from kasblik.dates import month_start
+from kasblik.investments.returns import investment_values
 
 random.seed(2026)
 today = date.today()
@@ -166,4 +166,4 @@ for name, content in (("budget.json", budget), ("config.json", {})):
 with open(LAST_SYNC, "w", encoding="utf-8") as file:
     file.write(datetime.now(timezone.utc).isoformat())
 print(f"Demo household in {HOME}: {len(bank_rows)} bank transactions, {len(fills)} order fills.")
-print(f"Run: FINANCE_FORECAST_HOME={HOME} ./finance-forecast dashboard 8771")
+print(f"Run: KASBLIK_HOME={HOME} ./kasblik dashboard 8771")

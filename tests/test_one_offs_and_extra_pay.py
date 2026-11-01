@@ -2,8 +2,8 @@ from datetime import date
 
 import pytest
 
-from finance_forecast.extra_pay import extra_pay
-from finance_forecast.one_offs import one_off_season
+from kasblik.extra_pay import extra_pay
+from kasblik.one_offs import one_off_season
 
 
 def flow(day, cents, party="Shop", is_household=False, is_one_time=False, line=None):

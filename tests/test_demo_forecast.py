@@ -2,12 +2,12 @@ from datetime import date, timedelta
 
 import pytest
 
-from finance_forecast.cash_flows import TRADING212_DEPOSIT
-from finance_forecast.dates import month_start
-from finance_forecast.events import forecast_events
-from finance_forecast.forecast import WHAT_IF_YEARS, budget_line_details, build_forecast, what_if
-from finance_forecast.model import build_model
-from finance_forecast.timeline import build_timeline
+from kasblik.cash_flows import TRADING212_DEPOSIT
+from kasblik.dates import month_start
+from kasblik.events import forecast_events
+from kasblik.forecast import WHAT_IF_YEARS, budget_line_details, build_forecast, what_if
+from kasblik.model import build_model
+from kasblik.timeline import build_timeline
 
 
 @pytest.fixture(scope="module")

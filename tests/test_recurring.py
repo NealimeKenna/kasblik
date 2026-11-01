@@ -1,7 +1,7 @@
 from datetime import date
 
-from finance_forecast.dates import add_months, month_start
-from finance_forecast.recurring import cadence_label, find_recurring
+from kasblik.dates import add_months, month_start
+from kasblik.recurring import cadence_label, find_recurring
 
 
 def payment(day, cents=-1000, party="Demo Insurance", can_recur=True, account_id="main"):

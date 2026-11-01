@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-TEST_HOME = tempfile.mkdtemp(prefix="finance-forecast-tests-")
-os.environ["FINANCE_FORECAST_HOME"] = TEST_HOME
+TEST_HOME = tempfile.mkdtemp(prefix="kasblik-tests-")
+os.environ["KASBLIK_HOME"] = TEST_HOME
 PROJECT = Path(__file__).resolve().parent.parent
 
-from finance_forecast.database import SCHEMA, open_database
+from kasblik.database import SCHEMA, open_database
 
 
 def pytest_sessionfinish(session, exitstatus):

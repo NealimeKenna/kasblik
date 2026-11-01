@@ -1,8 +1,8 @@
 import statistics
 from datetime import date
 
-from finance_forecast.cash_flows import TRADING212_DEPOSIT
-from finance_forecast.dates import month_start
+from kasblik.cash_flows import TRADING212_DEPOSIT
+from kasblik.dates import month_start
 
 ONE_OFF_LEVEL_MONTHS = 36
 

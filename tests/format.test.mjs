@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { formatCompactMoney, formatMoney, formatPlainMoney, parseMoney, setRegion } from "../finance_forecast/dashboard/lib/format.js";
+import { formatCompactMoney, formatMoney, formatPlainMoney, parseMoney, setRegion } from "../src/kasblik/dashboard/lib/format.js";
 
 const REGIONS = [
   { locale: "nl-NL", currency: "EUR" },

@@ -1,9 +1,9 @@
 import json
 from datetime import date, timedelta
 
-from finance_forecast.banks import clean_description
-from finance_forecast.dates import month_start
-from finance_forecast.payment_kinds import NEVER_RECURRING_KINDS, SHOP_MINIMUM_PAYMENTS, TRANSFER, payment_kind
+from kasblik.banks import clean_description
+from kasblik.dates import month_start
+from kasblik.payment_kinds import NEVER_RECURRING_KINDS, SHOP_MINIMUM_PAYMENTS, TRANSFER, payment_kind
 
 OWN_ACCOUNT_NAMES = ("trading 212",)
 TRADING212_DEPOSIT = "Trading 212 deposit"

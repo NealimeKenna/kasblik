@@ -1,4 +1,4 @@
-const PREFIX = "finance-forecast:";
+const PREFIX = "kasblik:";
 
 export function loadStored(key, fallback) {
   try {

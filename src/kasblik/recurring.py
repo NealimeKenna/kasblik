@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from finance_forecast.dates import add_months
+from kasblik.dates import add_months
 
 RECURRING_GAPS = {1: "monthly", 3: "quarterly", 12: "yearly"}
 BIWEEKLY = timedelta(days=14)

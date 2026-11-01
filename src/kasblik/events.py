@@ -1,9 +1,9 @@
 import calendar
 from datetime import date, timedelta
 
-from finance_forecast.cash_flows import TRADING212_DEPOSIT, is_card_bill
-from finance_forecast.dates import month_start
-from finance_forecast.recurring import next_date
+from kasblik.cash_flows import TRADING212_DEPOSIT, is_card_bill
+from kasblik.dates import month_start
+from kasblik.recurring import next_date
 
 
 def line_has_ended(line, month):

@@ -10,8 +10,8 @@ from datetime import date, datetime, timezone
 
 import jwt
 
-from finance_forecast.banks import TESTED_BANKS
-from finance_forecast.config import (
+from kasblik.banks import TESTED_BANKS
+from kasblik.config import (
     CONFIG,
     CONFIG_DIR,
     ONE_TIME,
@@ -24,14 +24,14 @@ from finance_forecast.config import (
     save_settings,
     write_private,
 )
-from finance_forecast.database import open_database
-from finance_forecast.enable_banking import APPLICATION_ID_PATTERN, DEFAULT_REDIRECT_URL, finish, list_banks, start_login
-from finance_forecast.forecast import budget_line_details, build_forecast, what_if
-from finance_forecast.importers import IMPORTERS, import_csv
-from finance_forecast.model import build_model
-from finance_forecast.region import REGIONS, country_of, region
-from finance_forecast.sync import SYNC_ON_START_AFTER, last_sync_time, sync
-from finance_forecast.timeline import build_timeline
+from kasblik.database import open_database
+from kasblik.enable_banking import APPLICATION_ID_PATTERN, DEFAULT_REDIRECT_URL, finish, list_banks, start_login
+from kasblik.forecast import budget_line_details, build_forecast, what_if
+from kasblik.importers import IMPORTERS, import_csv
+from kasblik.model import build_model
+from kasblik.region import REGIONS, country_of, region
+from kasblik.sync import SYNC_ON_START_AFTER, last_sync_time, sync
+from kasblik.timeline import build_timeline
 
 DASHBOARD_DIR = os.path.join(os.path.dirname(os.path.realpath(__file__)), "dashboard")
 DASHBOARD_PORT = 8770

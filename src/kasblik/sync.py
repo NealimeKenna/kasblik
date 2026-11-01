@@ -1,10 +1,10 @@
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from finance_forecast.config import LAST_SYNC
-from finance_forecast.enable_banking import sync_bank_account
-from finance_forecast.investments.prices import sync_prices
-from finance_forecast.investments.trading212 import sync_trading212
+from kasblik.config import LAST_SYNC
+from kasblik.enable_banking import sync_bank_account
+from kasblik.investments.prices import sync_prices
+from kasblik.investments.trading212 import sync_trading212
 
 SYNC_ON_START_AFTER = timedelta(hours=12)
 

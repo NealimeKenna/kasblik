@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from finance_forecast.banks import clean_description
-from finance_forecast.cash_flows import load_cash_flows
-from finance_forecast.payment_kinds import CARD, CASH, DIRECT_DEBIT, OTHER, TRANSFER, payment_kind
+from kasblik.banks import clean_description
+from kasblik.cash_flows import load_cash_flows
+from kasblik.payment_kinds import CARD, CASH, DIRECT_DEBIT, OTHER, TRANSFER, payment_kind
 
 
 @pytest.mark.parametrize("code, kind", [

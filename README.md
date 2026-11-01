@@ -1,4 +1,6 @@
-# finance-forecast
+# Kasblik
+
+*Say "KAHS-blick". Dutch for a look at your cash, and a cash tin.*
 
 A personal finance dashboard that runs on your own PC. It reads your bank accounts and your
 Trading 212 portfolio, shows where your money goes, and forecasts your balance and net worth
@@ -28,7 +30,7 @@ dashboard.
 
 | System | Status | Start it |
 |---|---|---|
-| **Linux** | Tested | Run `./start` in a terminal in this folder. `./start --add-to-menu` adds "Finance forecast" to your application menu, so you can start it without a terminal next time. |
+| **Linux** | Tested | Run `./start` in a terminal in this folder. `./start --add-to-menu` adds "Kasblik" to your application menu, so you can start it without a terminal next time. |
 | **macOS** | Beta, untested | Double-click `start.command` (the first time: right-click, Open, because it's not signed). Needs macOS 12.3 or newer and Python 3.11+ from [python.org](https://www.python.org/downloads/) or Homebrew; the Python that comes with macOS is too old. |
 | **Windows** | Beta, untested | Double-click `start.bat`. Install Python 3.11+ from [python.org](https://www.python.org/downloads/) first and tick "Add python.exe to PATH". |
 
@@ -36,8 +38,8 @@ macOS and Windows support is new and hasn't been tried on a real machine yet. If
 doesn't work there, please report what the window says.
 
 **As a command**, if you use [uv](https://docs.astral.sh/uv/) or pipx: `uv tool install .` or
-`pipx install .` in this folder installs `finance-forecast` with its own Python environment
-(uv also fetches a suitable Python if you don't have one). Then `finance-forecast dashboard`
+`pipx install .` in this folder installs `kasblik` with its own Python environment
+(uv also fetches a suitable Python if you don't have one). Then `kasblik dashboard`
 starts it from anywhere. Your data stays in the same place either way.
 
 ## Contents
@@ -149,10 +151,10 @@ portfolio) in `demo/home`, kept out of git. It needs no keys or bank accounts:
 
 ```sh
 demo/make-demo-data
-FINANCE_FORECAST_HOME=demo/home ./finance-forecast dashboard 8771
+KASBLIK_HOME=demo/home ./kasblik dashboard 8771
 ```
 
-`FINANCE_FORECAST_HOME` points the app at another folder for its config and data. The
+`KASBLIK_HOME` points the app at another folder for its config and data. The
 demo's Sync button doesn't work, as it has no connections.
 
 ## Setup
@@ -174,14 +176,14 @@ The start scripts and the setup page in the dashboard cover all of this; these a
 ```sh
 python3 -m venv .venv
 .venv/bin/pip install -e .
-./finance-forecast dashboard
+./kasblik dashboard
 ```
 
 On Windows that's `py -m venv .venv`, `.venv\Scripts\pip install -e .` and
-`.venv\Scripts\finance-forecast dashboard`.
+`.venv\Scripts\kasblik dashboard`.
 
-The setup page saves the key as `~/.config/finance-forecast/APPLICATION_ID.pem` and the
-settings in `~/.config/finance-forecast/config.json`, both readable only by you. You can also
+The setup page saves the key as `~/.config/kasblik/APPLICATION_ID.pem` and the
+settings in `~/.config/kasblik/config.json`, both readable only by you. You can also
 write `config.json` yourself:
 
 ```json
@@ -202,12 +204,12 @@ left out). The money format and currency follow from it; add `"locale": "en-IE"`
 ## Use
 
 ```sh
-./finance-forecast connect ING          # prints a login link
-./finance-forecast finish 'https://localhost:8000/callback?state=ING&code=...'
-./finance-forecast sync                 # fetch new transactions, balances, prices
-./finance-forecast forecast 12          # forecast in the terminal
-./finance-forecast dashboard            # http://localhost:8770, Ctrl+C stops it
-./finance-forecast import FILE.csv      # older bank history or credit card transactions
+./kasblik connect ING          # prints a login link
+./kasblik finish 'https://localhost:8000/callback?state=ING&code=...'
+./kasblik sync                 # fetch new transactions, balances, prices
+./kasblik forecast 12          # forecast in the terminal
+./kasblik dashboard            # http://localhost:8770, Ctrl+C stops it
+./kasblik import FILE.csv      # older bank history or credit card transactions
 ```
 
 The commands do the same as the setup page and the dashboard. After logging in at the bank
@@ -225,23 +227,23 @@ Credit card transaction downloads import the same way. Supported formats:
 | ING account history | Mijn ING: Service, "Af- en bijschrijvingen downloaden", the account, the earliest "Van datum", comma-separated CSV (English column names) |
 | ING credit card | Mijn ING: the credit card, download transactions (semicolon CSV, English column names) |
 
-`./finance-forecast --help` lists every command and rule.
+`./kasblik --help` lists every command and rule.
 
 ## Files
 
 | What | Where |
 |---|---|
-| Config and keys | `~/.config/finance-forecast/config.json`, `*.pem` |
-| Budget, forecast settings | `~/.config/finance-forecast/budget.json`, `settings.json` |
-| One-time purchases, repeating payments | `~/.config/finance-forecast/one_time.json`, `repeating.json` |
-| Database, last sync | `~/.local/share/finance-forecast/finance.db`, `last_sync` |
-| Code | `finance_forecast/` (Python package; `finance-forecast` in the root only starts it) |
-| Dashboard | `finance_forecast/dashboard/` (plain HTML, CSS and web components; Chart.js in `vendor/`) |
+| Config and keys | `~/.config/kasblik/config.json`, `*.pem` |
+| Budget, forecast settings | `~/.config/kasblik/budget.json`, `settings.json` |
+| One-time purchases, repeating payments | `~/.config/kasblik/one_time.json`, `repeating.json` |
+| Database, last sync | `~/.local/share/kasblik/finance.db`, `last_sync` |
+| Code | `src/kasblik/` (Python package; `kasblik` in the root only starts it) |
+| Dashboard | `src/kasblik/dashboard/` (plain HTML, CSS and web components; Chart.js in `vendor/`) |
 
 View choices like the date range, table views, tabs and the what-if slider are kept in the
 browser. Only the code belongs in git; `.gitignore` keeps keys, databases and the demo out.
 
-**Backup.** Back up `~/.config/finance-forecast/` and `~/.local/share/finance-forecast/` to
+**Backup.** Back up `~/.config/kasblik/` and `~/.local/share/kasblik/` to
 your own storage, encrypted if it leaves the house. History older than the bank still
 returns, the budget and the key can't be fetched again. Don't put them in a git hosting
 service, not even a private repository.
@@ -251,7 +253,7 @@ service, not even a private repository.
 - **Personal use only.** Enable Banking's free tier and Tiingo's free plan are for your own
   use; Tiingo's terms also forbid showing its data to others.
 - **Bank access expires.** PSD2 consent lasts up to 180 days. The dashboard warns 14 days
-  before it ends, with a Reconnect button (or `finance-forecast connect BANK`). Reconnecting keeps
+  before it ends, with a Reconnect button (or `kasblik connect BANK`). Reconnecting keeps
   your history and settings.
 - **One currency.** All accounts are added up in your country's currency, without
   converting. Trading 212 values assume a euro account.
@@ -275,14 +277,14 @@ node --test "tests/*.test.mjs"     # dashboard amount parsing, Node 22 or newer
 
 GitHub Actions runs them on every push, on Linux, macOS and Windows.
 
-**Adding a bank's CSV format.** One file in `finance_forecast/importers/`, like `ing.py`: a
+**Adding a bank's CSV format.** One file in `src/kasblik/importers/`, like `ing.py`: a
 function that turns the CSV rows into transactions (date, amount in cents, currency,
 counterparty, description, the account's IBAN for history, and the original row), and an
 `Importer` entry with the format's name, its column names (that's how a file is recognised),
 the delimiter and where to download it. `add_history` and `add_card_transactions` in
 `common.py` do the rest. Add it to `IMPORTERS` in `importers/__init__.py`, with a test.
 
-**Bank quirks.** `finance_forecast/banks.py` lists the banks that are tested (others show as
+**Bank quirks.** `src/kasblik/banks.py` lists the banks that are tested (others show as
 beta) and per-bank description noise to cut off; `payment_kinds.py` maps payment type codes
 and wording to card, cash, direct debit or transfer.
 

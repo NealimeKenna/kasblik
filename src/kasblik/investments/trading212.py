@@ -5,7 +5,7 @@ from datetime import date
 
 import requests
 
-from finance_forecast.database import to_cents
+from kasblik.database import to_cents
 
 TRADING212_API = "https://live.trading212.com"
 TRADING212_FIRST_PAGE = "/api/v0/equity/history/transactions?limit=50"

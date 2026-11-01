@@ -10,8 +10,8 @@ from pathlib import Path
 import jwt
 import requests
 
-from finance_forecast.config import CONFIG_DIR, is_set_up
-from finance_forecast.database import to_cents
+from kasblik.config import CONFIG_DIR, is_set_up
+from kasblik.database import to_cents
 
 ENABLE_BANKING_API = "https://api.enablebanking.com"
 DEFAULT_REDIRECT_URL = "https://localhost:8000/callback"
@@ -70,7 +70,7 @@ def connect(config, bank, country):
     login = start_login(config, bank, country)
     print(f"Log in to {login['bank']} here, consent runs until {login['valid_until']}:\n\n  {login['url']}\n")
     print("The page you land on afterwards won't load. Copy its full address and run:\n")
-    print("  finance-forecast finish 'PASTE_THE_ADDRESS_HERE'")
+    print("  kasblik finish 'PASTE_THE_ADDRESS_HERE'")
 
 
 def finish(config, database, redirect_url):
@@ -116,10 +116,10 @@ def first_date_to_fetch(database, account_id):
 def sync_bank_account(config, database, account):
     consent_ends = datetime.fromisoformat(account["consent_valid_until"])
     if consent_ends < datetime.now(timezone.utc):
-        print(f"{account['bank']} {account['name']}: consent ended {consent_ends:%Y-%m-%d}, run: finance-forecast connect {account['bank']}")
+        print(f"{account['bank']} {account['name']}: consent ended {consent_ends:%Y-%m-%d}, run: kasblik connect {account['bank']}")
         return
     if consent_ends - datetime.now(timezone.utc) < CONSENT_WARNING:
-        print(f"{account['bank']} {account['name']}: consent ends {consent_ends:%Y-%m-%d}, renew with: finance-forecast connect {account['bank']}")
+        print(f"{account['bank']} {account['name']}: consent ends {consent_ends:%Y-%m-%d}, renew with: kasblik connect {account['bank']}")
 
     params = {"date_from": first_date_to_fetch(database, account["id"]).isoformat(), "transaction_status": "BOOK"}
     count_before = database.execute("SELECT COUNT(*) FROM transactions WHERE account_id = ?", (account["id"],)).fetchone()[0]

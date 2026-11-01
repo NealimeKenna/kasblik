@@ -2,11 +2,11 @@ import math
 import statistics
 from datetime import timedelta
 
-from finance_forecast.cash_flows import TRADING212_DEPOSIT
-from finance_forecast.dates import month_start
-from finance_forecast.events import forecast_events
-from finance_forecast.investments.returns import investment_values
-from finance_forecast.one_offs import is_one_off_spending
+from kasblik.cash_flows import TRADING212_DEPOSIT
+from kasblik.dates import month_start
+from kasblik.events import forecast_events
+from kasblik.investments.returns import investment_values
+from kasblik.one_offs import is_one_off_spending
 
 LIKELY_RANGE = 0.8
 LIKELY_RANGE_SPREAD = statistics.NormalDist().inv_cdf(0.5 + LIKELY_RANGE / 2)

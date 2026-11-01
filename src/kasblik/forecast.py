@@ -1,11 +1,11 @@
 from datetime import date, timedelta
 
-from finance_forecast.cash_flows import TRADING212_DEPOSIT
-from finance_forecast.dates import month_start
-from finance_forecast.events import forecast_events
-from finance_forecast.model import BUDGET_COMPARISON_MONTHS, build_model, matching_line
-from finance_forecast.one_offs import ONE_OFF_LEVEL_MONTHS, is_one_off, is_one_off_spending
-from finance_forecast.timeline import build_timeline
+from kasblik.cash_flows import TRADING212_DEPOSIT
+from kasblik.dates import month_start
+from kasblik.events import forecast_events
+from kasblik.model import BUDGET_COMPARISON_MONTHS, build_model, matching_line
+from kasblik.one_offs import ONE_OFF_LEVEL_MONTHS, is_one_off, is_one_off_spending
+from kasblik.timeline import build_timeline
 
 HISTORY_MONTHS = 12
 GAIN_MONTHS = 12

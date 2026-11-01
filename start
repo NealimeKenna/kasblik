@@ -5,7 +5,7 @@ PORT=8770
 URL="http://localhost:$PORT/"
 
 if ! command -v python3 >/dev/null 2>&1 || ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
-    echo "finance-forecast needs Python 3.11 or newer. Install it (package manager or python.org), then run ./start again."
+    echo "kasblik needs Python 3.11 or newer. Install it (package manager or python.org), then run ./start again."
     exit 1
 fi
 
@@ -28,17 +28,17 @@ if [ "$1" = "--add-to-menu" ]; then
         exit 1
     fi
     mkdir -p "$HOME/.local/share/applications"
-    cat > "$HOME/.local/share/applications/finance-forecast.desktop" <<EOF
+    cat > "$HOME/.local/share/applications/kasblik.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Finance forecast
+Name=Kasblik
 Comment=Personal finance dashboard and forecast
 Exec=$PWD/start
 Icon=office-chart-line
 Terminal=false
 Categories=Office;Finance;
 EOF
-    echo "Added \"Finance forecast\" to your application menu."
+    echo "Added \"Kasblik\" to your application menu."
     exit 0
 fi
 
@@ -49,4 +49,4 @@ if .venv/bin/python -c "import socket, sys; sys.exit(socket.socket().connect_ex(
 fi
 
 echo "Starting the dashboard on $URL (close this window or press Ctrl+C to stop it)"
-exec ./finance-forecast dashboard "$PORT"
+exec ./kasblik dashboard "$PORT"

@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from finance_forecast.cash_flows import TRADING212_DEPOSIT, load_card_flows, load_cash_flows
-from finance_forecast.importers import IMPORTERS, import_csv
+from kasblik.cash_flows import TRADING212_DEPOSIT, load_card_flows, load_cash_flows
+from kasblik.importers import IMPORTERS, import_csv
 
 MAIN_IBAN = "NL00TEST0000000001"
 JOINT_IBAN = "NL00TEST0000000002"

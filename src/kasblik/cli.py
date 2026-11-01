@@ -1,28 +1,28 @@
 import os
 import sys
 
-from finance_forecast.config import load_config
-from finance_forecast.database import open_database
-from finance_forecast.enable_banking import connect, finish
-from finance_forecast.forecast import HISTORY_MONTHS, build_forecast
-from finance_forecast.importers import IMPORTERS, import_csv
-from finance_forecast.one_offs import ONE_OFF_LEVEL_MONTHS
-from finance_forecast.region import country_of
-from finance_forecast.server import DASHBOARD_PORT, serve_dashboard
-from finance_forecast.sync import sync
+from kasblik.config import load_config
+from kasblik.database import open_database
+from kasblik.enable_banking import connect, finish
+from kasblik.forecast import HISTORY_MONTHS, build_forecast
+from kasblik.importers import IMPORTERS, import_csv
+from kasblik.one_offs import ONE_OFF_LEVEL_MONTHS
+from kasblik.region import country_of
+from kasblik.server import DASHBOARD_PORT, serve_dashboard
+from kasblik.sync import sync
 
 USAGE = f"""Track spending on your bank accounts (PSD2 via Enable Banking) and Trading 212 and forecast it.
 
-  finance-forecast connect BANK [COUNTRY]  start the bank login (PSD2 via Enable Banking), country defaults to yours
-  finance-forecast finish REDIRECT_URL     finish the login with the URL the bank sent you back to, then sync it
-  finance-forecast sync                    fetch new transactions and balances from all accounts
-  finance-forecast accounts                list connected accounts and when their consent ends
-  finance-forecast import CSV_FILE         add older bank history from a CSV download (only the days before the bank
-                                           connection's first transaction) or credit card transactions; supported:
-                                           {', '.join(importer.name for importer in IMPORTERS)}
-  finance-forecast forecast [MONTHS]       recurring payments and the expected balance per month, 6 months by default
-  finance-forecast dashboard [PORT]        open the dashboard in the browser (http://localhost:8770, has a Sync button), Ctrl+C stops it;
-                                           syncs first when the last sync is more than 12 hours ago
+  kasblik connect BANK [COUNTRY]  start the bank login (PSD2 via Enable Banking), country defaults to yours
+  kasblik finish REDIRECT_URL     finish the login with the URL the bank sent you back to, then sync it
+  kasblik sync                    fetch new transactions and balances from all accounts
+  kasblik accounts                list connected accounts and when their consent ends
+  kasblik import CSV_FILE         add older bank history from a CSV download (only the days before the bank
+                                  connection's first transaction) or credit card transactions; supported:
+                                  {', '.join(importer.name for importer in IMPORTERS)}
+  kasblik forecast [MONTHS]       recurring payments and the expected balance per month, 6 months by default
+  kasblik dashboard [PORT]        open the dashboard in the browser (http://localhost:8770, has a Sync button), Ctrl+C stops it;
+                                  syncs first when the last sync is more than 12 hours ago
 
 Transfers between your own accounts are left out. Trading 212 deposits count as money leaving the bank.
 Recurring: two payments with the same counterparty and amount, two weeks, a month, a quarter or a year
@@ -40,13 +40,13 @@ Trading 212 grows at its stocks' past yearly return (time-weighted, so deposit t
 The dashboard shades the likely range around it: where 8 in 10 outcomes land, from how much its value moved day to day.
 Its past value uses Tiingo closing prices for US stocks and ECB EUR/USD rates (tiingo_api_key in the config).
 
-Config:   ~/.config/finance-forecast/config.json (country, two letters, set at setup or taken from your IBANs;
+Config:   ~/.config/kasblik/config.json (country, two letters, set at setup or taken from your IBANs;
           locale and currency follow from it unless you set "locale" or "currency" yourself)
-Settings: ~/.config/finance-forecast/settings.json (what the forecast includes, toggle them in the dashboard)
-Budget:   ~/.config/finance-forecast/budget.json
-Database: ~/.local/share/finance-forecast/finance.db
-Set FINANCE_FORECAST_HOME to keep config and data in another folder instead (its config/ and data/), for
-example the demo: demo/make-demo-data, then FINANCE_FORECAST_HOME=demo/home ./finance-forecast dashboard 8771"""
+Settings: ~/.config/kasblik/settings.json (what the forecast includes, toggle them in the dashboard)
+Budget:   ~/.config/kasblik/budget.json
+Database: ~/.local/share/kasblik/finance.db
+Set KASBLIK_HOME to keep config and data in another folder instead (its config/ and data/), for
+example the demo: demo/make-demo-data, then KASBLIK_HOME=demo/home ./kasblik dashboard 8771"""
 
 
 def list_accounts(database):
@@ -87,7 +87,7 @@ def main():
         case ["connect", bank]:
             country = country_of(config, database)
             if country is None:
-                sys.exit("No country known yet: finance-forecast connect BANK COUNTRY")
+                sys.exit("No country known yet: kasblik connect BANK COUNTRY")
             connect(config, bank, country)
         case ["connect", bank, country]:
             connect(config, bank, country.upper())
