@@ -210,6 +210,7 @@ left out). The money format and currency follow from it; add `"locale": "en-IE"`
 ./kasblik forecast 12          # forecast in the terminal
 ./kasblik dashboard            # http://localhost:8770, Ctrl+C stops it
 ./kasblik import FILE.csv      # older bank history or credit card transactions
+./kasblik bank-codes            # payment types your banks send, for a bank report
 ```
 
 The commands do the same as the setup page and the dashboard. After logging in at the bank
@@ -266,6 +267,9 @@ service, not even a private repository.
   direction, not a promise, and nothing in it is financial advice.
 
 ## Development
+
+Contributions are welcome, especially reports on how Kasblik works with your bank. See
+[CONTRIBUTING.md](CONTRIBUTING.md); security problems go privately, see [SECURITY.md](SECURITY.md).
 
 Tests run on the demo household and small made-up cases, never on your own data:
 

@@ -1,0 +1,58 @@
+name: My bank or country
+description: Kasblik doesn't work right with your bank, its CSV download or your country.
+labels: ["bank support"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks, this is the most useful report there is. **Never paste real amounts, account numbers, names or transaction descriptions.** The fields below ask only for what's safe to share.
+  - type: input
+    id: bank
+    attributes:
+      label: Bank
+      placeholder: e.g. Rabobank, N26, Sparkasse Köln
+    validations:
+      required: true
+  - type: input
+    id: country
+    attributes:
+      label: Country
+      placeholder: e.g. Netherlands
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: How does the data come in?
+      options:
+        - Bank connection (Enable Banking)
+        - CSV import
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What goes wrong?
+      description: For example card payments shown as subscriptions, transfers between your own accounts counted as spending, wrong amounts, or a CSV that isn't recognised. Describe it in general terms.
+    validations:
+      required: true
+  - type: textarea
+    id: bank-codes
+    attributes:
+      label: Output of `kasblik bank-codes`
+      description: Run `./kasblik bank-codes` (or `kasblik bank-codes`) and paste the result. It contains no amounts, names or account numbers, but read it before you post it.
+      render: text
+  - type: textarea
+    id: csv-header
+    attributes:
+      label: CSV column names
+      description: For CSV problems, only the first line of the file (the column names). Never paste rows.
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I checked that nothing I pasted contains amounts, account numbers, names or transaction descriptions.
+          required: true
