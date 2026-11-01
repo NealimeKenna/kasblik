@@ -1,6 +1,8 @@
 import os
 import sys
+from importlib.metadata import version
 
+from kasblik.bank_report import bank_codes_report
 from kasblik.config import load_config
 from kasblik.database import open_database
 from kasblik.enable_banking import connect, finish
@@ -23,6 +25,8 @@ USAGE = f"""Track spending on your bank accounts (PSD2 via Enable Banking) and T
   kasblik forecast [MONTHS]       recurring payments and the expected balance per month, 6 months by default
   kasblik dashboard [PORT]        open the dashboard in the browser (http://localhost:8770, has a Sync button), Ctrl+C stops it;
                                   syncs first when the last sync is more than 12 hours ago
+  kasblik bank-codes              the payment types your banks send, without amounts or names, for a bank report
+  kasblik --version               the installed version
 
 Transfers between your own accounts are left out. Trading 212 deposits count as money leaving the bank.
 Recurring: two payments with the same counterparty and amount, two weeks, a month, a quarter or a year
@@ -81,6 +85,9 @@ def main():
     arguments = sys.argv[1:]
     if not arguments or arguments[0] in ("-h", "--help"):
         sys.exit(USAGE)
+    if arguments == ["--version"]:
+        print(f"kasblik {version('kasblik')}")
+        return
     config = load_config()
     database = open_database()
     match arguments:
@@ -108,5 +115,7 @@ def main():
             serve_dashboard(DASHBOARD_PORT)
         case ["dashboard", port]:
             serve_dashboard(int(port))
+        case ["bank-codes"]:
+            print(bank_codes_report(database))
         case _:
             sys.exit(USAGE)
