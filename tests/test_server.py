@@ -36,8 +36,8 @@ def test_dashboard_files_are_served(base_url, path):
 
 
 @pytest.mark.parametrize("path, keys", [
-    ("/api/dashboard", {"forecast", "accounts", "last_synced", "transaction_count"}),
-    ("/api/setup", {"enable_banking", "banks", "trading212", "transaction_count"}),
+    ("/api/dashboard", {"forecast", "region", "accounts", "last_synced", "transaction_count"}),
+    ("/api/setup", {"enable_banking", "banks", "trading212", "country", "countries", "transaction_count"}),
     ("/api/what-if?deposit=20000", {"monthly_deposit", "horizons", "lowest_balance"}),
     ("/api/budget-line?index=0", {"line", "forecast", "transactions"}),
 ])
@@ -75,3 +75,12 @@ def test_bad_budget_is_refused(base_url):
 def test_unknown_setup_step_is_reported(base_url):
     status, body = request(base_url + "/api/setup", {"step": "bogus"})
     assert (status, json.loads(body)["error"]) == (200, "unknown setup step")
+
+
+def test_demo_region_comes_from_its_ibans(base_url):
+    assert json.loads(request(base_url + "/api/dashboard")[1])["region"] == {"country": "NL", "locale": "nl-NL", "currency": "EUR"}
+
+
+def test_setup_refuses_unknown_country(base_url):
+    step = {"step": "enable_banking", "application_id": "demo-application", "key": "", "redirect_url": "", "country": "XX"}
+    assert json.loads(request(base_url + "/api/setup", step)[1])["error"].startswith("pick one of these countries")

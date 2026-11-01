@@ -3,7 +3,6 @@ from datetime import date, timedelta
 
 from finance_forecast.cash_flows import TRADING212_DEPOSIT, is_card_bill
 from finance_forecast.dates import month_start
-from finance_forecast.holiday_pay import HOLIDAY_PAY_MONTH
 from finance_forecast.recurring import next_date
 
 
@@ -78,11 +77,11 @@ def forecast_events(model, end):
             if today < due <= end:
                 events.append({"date": due, "cents": -model["monthly_deposit"], "label": TRADING212_DEPOSIT, "is_deposit": True, "is_one_off": False})
             month = month_start(month, 1)
-    if model["holiday_pay"] and settings["holiday_pay"]:
+    for extra in model["extra_pay"] if settings["extra_pay"] else []:
         for year in range(today.year, end.year + 1):
-            due = date(year, HOLIDAY_PAY_MONTH, min(model["holiday_pay"]["day"], 31))
+            due = date(year, extra["month"], min(extra["day"], calendar.monthrange(year, extra["month"])[1]))
             if today < due <= end:
-                events.append({"date": due, "cents": model["holiday_pay"]["cents"], "label": "Holiday pay", "is_deposit": False, "is_one_off": False})
+                events.append({"date": due, "cents": extra["cents"], "label": f"Extra pay, {due:%B}", "is_deposit": False, "is_one_off": False})
     season = model["one_off_season"]
     day = today + timedelta(days=1)
     while settings["one_offs"] and day <= end:

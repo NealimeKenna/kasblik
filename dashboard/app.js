@@ -6,7 +6,18 @@ import "./components/bar-chart.js";
 import "./components/budget-editor.js";
 import "./components/range-filter.js";
 import { forget, loadStored, store } from "./lib/stored.js";
-import { formatCompactMoney, formatDate, formatMoney, formatMonth, formatPeriod, formatPlainMoney, formatWholeMoney, moneyTone } from "./lib/format.js";
+import {
+  formatCompactMoney,
+  formatDate,
+  formatMoney,
+  formatMonth,
+  formatNumber,
+  formatPeriod,
+  formatPlainMoney,
+  formatWholeMoney,
+  moneyTone,
+  setRegion,
+} from "./lib/format.js";
 
 const CONSENT_WARNING_DAYS = 14;
 
@@ -22,7 +33,7 @@ function setTile(id, attributes) {
 }
 
 function percent(fraction) {
-  return `${(fraction * 100).toLocaleString("nl-NL", { maximumFractionDigits: 1 })}%`;
+  return `${formatNumber(fraction * 100, { maximumFractionDigits: 1 })}%`;
 }
 
 function sum(values) {
@@ -92,7 +103,7 @@ function showNetWorth(accounts, today) {
     .filter((group) => group.accounts.length)
     .map((group) => ({ ...group, cents: sum(group.accounts.map((account) => account.balance ?? 0)) }));
   const netWorth = sum(groups.map((group) => group.cents));
-  const share = (cents) => `${((cents / netWorth) * 100).toLocaleString("nl-NL", { maximumFractionDigits: cents / netWorth < 0.01 ? 1 : 0 })}%`;
+  const share = (cents) => `${formatNumber((cents / netWorth) * 100, { maximumFractionDigits: cents / netWorth < 0.01 ? 1 : 0 })}%`;
 
   document.getElementById("net-worth-label").textContent = `Net worth, ${formatDate(today)}`;
   document.getElementById("net-worth").textContent = formatMoney(netWorth);
@@ -146,7 +157,7 @@ function showSummary(forecast, accounts, lastSynced) {
     label: `Fixed income per month, next ${averages.months} months`,
     value: formatWholeMoney(averages.income),
     "value-tone": moneyTone(averages.income),
-    note: "Recurring payments, budget and holiday pay",
+    note: "Recurring payments, budget and extra pay",
   });
 
   const average = forecast.average_gain;
@@ -396,10 +407,13 @@ function showTimeline(rows, granularity) {
   };
 }
 
+function fullMonthName(month) {
+  return new Date(Date.UTC(2000, month - 1, 1)).toLocaleString("en-GB", { month: "long", timeZone: "UTC" });
+}
+
 function busiestMonths(factors) {
-  const monthName = (index) => new Date(Date.UTC(2000, index, 1)).toLocaleString("en-GB", { month: "long", timeZone: "UTC" });
-  const [first, second] = factors.map((factor, index) => ({ factor, index })).sort((a, b) => b.factor - a.factor);
-  return `${monthName(first.index)} and ${monthName(second.index)}`;
+  const [first, second] = factors.map((factor, index) => ({ factor, month: index + 1 })).sort((a, b) => b.factor - a.factor);
+  return `${fullMonthName(first.month)} and ${fullMonthName(second.month)}`;
 }
 
 function showSettings(forecast) {
@@ -426,13 +440,19 @@ function showSettings(forecast) {
       detail: `${formatWholeMoney(-season.monthly)} per month on average after money back, most in ${busiestMonths(season.factors)}`,
     },
     {
-      name: "holiday_pay",
-      label: "Holiday pay in May",
-      detail: !forecast.holiday_pay
-        ? "No salary found to base it on"
-        : forecast.holiday_pay.years
-          ? `${formatMoney(forecast.holiday_pay.cents)}: ${forecast.holiday_pay.ratio.toLocaleString("nl-NL", { maximumFractionDigits: 2 })} × monthly salary, learned from ${forecast.holiday_pay.years} past years`
-          : `${formatMoney(forecast.holiday_pay.cents)}: 8% of a year's salary`,
+      name: "extra_pay",
+      label: "Extra pay (holiday pay, 13th month)",
+      detail: forecast.extra_pay.length
+        ? forecast.extra_pay
+            .map(
+              (extra) =>
+                `${fullMonthName(extra.month)} ${formatMoney(extra.cents)}: ` +
+                (extra.years
+                  ? `${formatNumber(extra.ratio, { maximumFractionDigits: 2 })} × monthly salary, learned from ${extra.years} past years`
+                  : "8% of a year's salary, the Dutch minimum, until your history has one"),
+            )
+            .join("; ")
+        : "None found in your salary history",
     },
     {
       name: "trading212_deposits",
@@ -467,6 +487,7 @@ function showSettings(forecast) {
 }
 
 function showLargeOneOffs(forecast) {
+  document.getElementById("large-one-off-minimum").textContent = formatWholeMoney(forecast.large_one_off_minimum);
   const months = forecast.one_off_season.level_months;
   const ticked = forecast.large_one_offs.filter((purchase) => purchase.is_one_time);
   document.getElementById("large-one-offs-status").textContent = ticked.length
@@ -572,7 +593,7 @@ function showTables(forecast, accounts) {
 
 function showFooter(forecast, accounts, transactionCount) {
   document.getElementById("history-since").textContent = `History since ${formatDate(forecast.first_date)}`;
-  document.getElementById("transaction-count").textContent = `${transactionCount.toLocaleString("nl-NL")} transactions`;
+  document.getElementById("transaction-count").textContent = `${formatNumber(transactionCount)} transactions`;
   const consentEnds = accounts.map((account) => account.consent_valid_until).filter(Boolean).sort();
   const accessUntil = document.getElementById("access-until");
   accessUntil.textContent = consentEnds.length ? `Bank access until ${formatDate(consentEnds[0])}` : "";
@@ -603,7 +624,8 @@ setUpTabs();
 
 let hasInvestments = true;
 
-function showDashboard({ forecast, accounts, last_synced: lastSynced, transaction_count: transactionCount }) {
+function showDashboard({ forecast, region, accounts, last_synced: lastSynced, transaction_count: transactionCount }) {
+  setRegion(region);
   hasInvestments = forecast.has_investments;
   document.body.classList.toggle("no-investments", !hasInvestments);
   showSummary(forecast, accounts, lastSynced);
@@ -1115,6 +1137,19 @@ function showSetupProgress(status) {
   document.getElementById("setup-done-note").textContent = status.banks.length ? "The first sync fetches your history; it can take a minute." : "Connect at least one bank first.";
 }
 
+function fillCountries(status) {
+  const names = new Intl.DisplayNames(["en"], { type: "region" });
+  const guessed = navigator.languages.map((language) => language.split("-")[1]?.toUpperCase()).find((country) => status.countries.includes(country));
+  const chosen = status.country ?? guessed ?? "";
+  const options = () => [
+    new Option("Choose your country", "", false, chosen === ""),
+    ...status.countries.map((code) => new Option(names.of(code), code, false, code === chosen)).sort((a, b) => a.text.localeCompare(b.text)),
+  ];
+  for (const id of ["setup-home-country", "setup-country", "reconnect-country"]) {
+    document.getElementById(id).replaceChildren(...options());
+  }
+}
+
 function showBankChoices(banks) {
   document.getElementById("setup-bank").replaceChildren(...banks.map((bank) => new Option(bank, bank)));
 }
@@ -1145,7 +1180,9 @@ document.getElementById("setup-bank-access-form").addEventListener("submit", asy
       application_id: document.getElementById("setup-application-id").value,
       key: await document.getElementById("setup-key-file").files[0].text(),
       redirect_url: document.getElementById("setup-redirect-url").value,
+      country: document.getElementById("setup-home-country").value,
     });
+    document.getElementById("setup-country").value = document.getElementById("setup-home-country").value;
     showBankChoices(result.banks);
     showSetupProgress(await fetchDashboard("api/setup"));
     setupStatus(form, "Saved, the connection works");
@@ -1246,6 +1283,7 @@ async function startDashboard() {
 
 try {
   const status = await fetchDashboard("api/setup");
+  fillCountries(status);
   await (status.banks.length ? startDashboard() : runSetup(status));
 } catch (error) {
   showError(error);

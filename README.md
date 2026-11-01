@@ -14,8 +14,10 @@ months and years ahead.
 - **A forecast you can follow.** Every number can be traced back: tiles break down on hover,
   every budget line has a details view with its transactions, and each part of the forecast
   can be switched off to see what it adds.
-- **Built for the Netherlands.** Tested with ING (including the joint account and credit
-  card) and Revolut; holiday pay in May, Dutch money formatting.
+- **Made in the Netherlands, set up for Europe.** Tested with ING (including the joint
+  account and credit card) and Revolut. Amounts follow your country's format and currency,
+  and extra pay like holiday pay or a 13th month is learned from your salary history. Other
+  banks and countries work through the same connection but are untested (beta).
 
 ## Quick start
 
@@ -112,9 +114,10 @@ day, so each payment lands on its own date.
 5. **New payments.** Something new only counts as recurring after its second payment. You can
    mark it as repeating right away (every N weeks, months or years, optional end date); once
    it's detected normally, that takes over.
-6. **Holiday pay.** Every May, on top of the salary: what past salary payers paid extra in
-   May as a share of their usual salary (median over the years), times the current salary.
-   Without a May in the history, the Dutch standard of 8% of a year's salary.
+6. **Extra pay.** Holiday pay, a 13th month and similar: every month in which past salary
+   payers paid at least 20% extra, as a share of their usual salary (median over the years),
+   times the current salary. In the Netherlands, without a May in the history yet, the legal
+   minimum of 8% of a year's salary in May.
 7. **Trading 212.** Grows at what its stocks returned per year in the past, time-weighted
    (day by day, deposits left out, so lucky or unlucky deposit timing doesn't count), plus
    recurring deposits, which leave the bank forecast. Your own return (value against when
@@ -174,6 +177,7 @@ write `config.json` yourself:
 
 ```json
 {
+  "country": "NL",
   "enable_banking_application_id": "APPLICATION_ID",
   "redirect_url": "https://localhost:8000/callback",
   "trading212_api_key": "",
@@ -181,6 +185,10 @@ write `config.json` yourself:
   "tiingo_api_key": ""
 }
 ```
+
+`country` is the two-letter code of the country you live in (taken from your IBANs when
+left out). The money format and currency follow from it; add `"locale": "en-IE"` or
+`"currency": "GBP"` to choose them yourself.
 
 ## Use
 
@@ -231,6 +239,8 @@ service, not even a private repository.
 - **Bank access expires.** PSD2 consent lasts up to 180 days. The dashboard warns 14 days
   before it ends, with a Reconnect button (or `finance-forecast connect BANK`). Reconnecting keeps
   your history and settings.
+- **One currency.** All accounts are added up in your country's currency, without
+  converting. Trading 212 values assume a euro account.
 - **No categories.** ING and Revolut don't send merchant categories; budget match words are
   the only grouping.
 - **Tiingo allows 50 requests an hour.** The first price download for a large portfolio takes

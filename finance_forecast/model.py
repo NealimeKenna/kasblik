@@ -2,14 +2,15 @@ import re
 from datetime import date
 
 from finance_forecast.cash_flows import TRADING212_DEPOSIT, load_card_flows, load_cash_flows
-from finance_forecast.config import ONE_TIME, load_budget, load_marked, load_repeating, load_settings
+from finance_forecast.config import ONE_TIME, load_budget, load_config, load_marked, load_repeating, load_settings
 from finance_forecast.dates import month_start
-from finance_forecast.holiday_pay import holiday_pay
+from finance_forecast.extra_pay import extra_pay
 from finance_forecast.investments.returns import past_annual_return
 from finance_forecast.one_offs import one_off_season
 from finance_forecast.recurring import cadence_label, date_tolerance, find_recurring, next_date
+from finance_forecast.region import country_of
 
-NAME_TITLES = re.compile(r"^(?:hr|mw|dhr|mevr)\.?\s+", re.IGNORECASE)
+NAME_TITLES = re.compile(r"^(?:dhr|hr|mevr|mw|mr|mrs|ms|miss|dr|herr|frau|mme|mlle|sr|sra|srta|sig|sig\.ra)\.?\s+", re.IGNORECASE)
 BUDGET_COMPARISON_MONTHS = 3
 
 
@@ -125,7 +126,7 @@ def build_model(database, today, monthly_deposit=None):
         "recurring": recurring,
         "recurring_sources": recurring_sources,
         "one_off_season": one_off_season(cash_flows, recurring_sources, today),
-        "holiday_pay": holiday_pay(cash_flows, active, recurring),
+        "extra_pay": extra_pay(cash_flows, active, recurring, country_of(load_config(), database)),
         "active": active,
         "line_actual": line_actual,
         "line_forecast": [budgeted["cents"] if actual is None else actual for budgeted, actual in zip(lines, line_actual)],

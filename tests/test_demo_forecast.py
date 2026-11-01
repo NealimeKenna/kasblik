@@ -47,7 +47,8 @@ def test_demo_partner_contribution_counts_as_household(model):
 
 
 def test_demo_holiday_pay_learned_from_may(model):
-    assert model["holiday_pay"]["ratio"] == pytest.approx(0.6, abs=0.001)
+    [may] = model["extra_pay"]
+    assert (may["month"], may["ratio"]) == (5, pytest.approx(0.6, abs=0.001))
 
 
 def test_demo_one_off_season_spreads_a_year(model):

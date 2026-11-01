@@ -16,7 +16,7 @@ DEFAULT_SETTINGS = {
     "budget": True,
     "varying_bills": True,
     "one_offs": True,
-    "holiday_pay": True,
+    "extra_pay": True,
     "trading212_deposits": True,
     "trading212_growth": True,
     "likely_ranges": True,

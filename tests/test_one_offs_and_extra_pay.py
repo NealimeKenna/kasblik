@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from finance_forecast.holiday_pay import DEFAULT_HOLIDAY_PAY_RATE, holiday_pay
+from finance_forecast.extra_pay import extra_pay
 from finance_forecast.one_offs import one_off_season
 
 
@@ -41,17 +41,34 @@ def monthly_salary(cents, party="Acme B.V."):
     return {"party": party, "months": 1, "cents": cents, "last_date": date(2026, 4, 25)}
 
 
-def test_holiday_pay_learned_from_past_may_extra():
-    flows = [salary(date(2025, month, 25), 480000 if month == 5 else 300000) for month in range(1, 13)]
-    learned = holiday_pay(flows, [monthly_salary(310000)], [monthly_salary(310000)])
-    assert (learned["ratio"], learned["cents"], learned["years"], learned["day"]) == (pytest.approx(0.6), 186000, 1, 25)
+def year_of_salary(year, extras):
+    return [salary(date(year, month, 25), round(300000 * (1 + extras.get(month, 0)))) for month in range(1, 13)]
 
 
-def test_holiday_pay_falls_back_to_default_rate_without_a_may():
+def learned(flows, country="NL", current=310000):
+    return [(extra["month"], round(extra["ratio"], 3), extra["cents"], extra["years"]) for extra in extra_pay(flows, [monthly_salary(current)], [monthly_salary(current)], country)]
+
+
+def test_dutch_holiday_pay_learned_from_may():
+    assert learned(year_of_salary(2025, {5: 0.6})) == [(5, 0.6, 186000, 1)]
+
+
+def test_extra_months_learned_anywhere_in_the_year():
+    flows = year_of_salary(2024, {6: 1, 12: 1}) + year_of_salary(2025, {6: 1, 12: 1})
+    assert learned(flows, country="ES") == [(6, 1.0, 310000, 2), (12, 1.0, 310000, 2)]
+
+
+def test_small_or_one_time_extras_are_not_forecast():
+    flows = year_of_salary(2023, {3: 0.1}) + year_of_salary(2024, {12: 0.5}) + year_of_salary(2025, {})
+    assert learned(flows, country="DE") == []
+
+
+def test_dutch_minimum_until_the_history_has_a_may():
     flows = [salary(date(2026, month, 25), 300000) for month in range(1, 5)]
-    learned = holiday_pay(flows, [monthly_salary(300000)], [monthly_salary(300000)])
-    assert learned["ratio"] == pytest.approx(DEFAULT_HOLIDAY_PAY_RATE * 12)
+    assert learned(flows) == [(5, 0.96, 297600, 0)]
+    assert learned(flows, country="DE") == []
+    assert learned(flows, country=None) == []
 
 
-def test_no_holiday_pay_without_a_salary():
-    assert holiday_pay([], [monthly_salary(5000, party="Gym")], [monthly_salary(5000, party="Gym")]) is None
+def test_no_extra_pay_without_a_salary():
+    assert extra_pay([], [monthly_salary(5000, party="Gym")], [monthly_salary(5000, party="Gym")], "NL") == []

@@ -7,12 +7,13 @@ from finance_forecast.enable_banking import connect, finish
 from finance_forecast.forecast import HISTORY_MONTHS, build_forecast
 from finance_forecast.importers import import_csv
 from finance_forecast.one_offs import ONE_OFF_LEVEL_MONTHS
+from finance_forecast.region import country_of
 from finance_forecast.server import DASHBOARD_PORT, serve_dashboard
 from finance_forecast.sync import sync
 
 USAGE = """Track spending on your bank accounts (PSD2 via Enable Banking) and Trading 212 and forecast it.
 
-  finance-forecast connect BANK [COUNTRY]  start the bank login (PSD2 via Enable Banking), country defaults to NL
+  finance-forecast connect BANK [COUNTRY]  start the bank login (PSD2 via Enable Banking), country defaults to yours
   finance-forecast finish REDIRECT_URL     finish the login with the URL the bank sent you back to, then sync it
   finance-forecast sync                    fetch new transactions and balances from all accounts
   finance-forecast accounts                list connected accounts and when their consent ends
@@ -29,8 +30,8 @@ apart on the same date (3 days margin, a month for yearly). A monthly bill that 
 3 payments, at its average over the last year. It stops when the next one doesn't arrive on time. Pin and ATM payments never count.
 Budget (edit it in the dashboard): from its start month each line counts at its budgeted amount until its
 payments recur, then at the actual amount. A line with an end month stops after it, recurring payments matched to it too.
-Holiday pay: every May, learned from what past salary payers paid extra in May (median over the years),
-or 8% of a year's salary when there is no May in the history yet.
+Extra pay (holiday pay, 13th month): every month in which past salary payers paid at least 20% extra (median
+over the years), at that share of the salary. In the Netherlands 8% of a year's salary in May until the history has a May.
 Everything else is a one-off: forecast as your last 3 years of one-off spending minus money back per month (payments
 with the joint account's other holder and purchases ticked as one-time left out), spread over the calendar
 months like in past years (the median share per month, so one big purchase doesn't set the pattern).
@@ -38,7 +39,8 @@ Trading 212 grows at its stocks' past yearly return (time-weighted, so deposit t
 The dashboard shades the likely range around it: where 8 in 10 outcomes land, from how much its value moved day to day.
 Its past value uses Tiingo closing prices for US stocks and ECB EUR/USD rates (tiingo_api_key in the config).
 
-Config:   ~/.config/finance-forecast/config.json
+Config:   ~/.config/finance-forecast/config.json (country, two letters, set at setup or taken from your IBANs;
+          locale and currency follow from it unless you set "locale" or "currency" yourself)
 Settings: ~/.config/finance-forecast/settings.json (what the forecast includes, toggle them in the dashboard)
 Budget:   ~/.config/finance-forecast/budget.json
 Database: ~/.local/share/finance-forecast/finance.db
@@ -82,7 +84,10 @@ def main():
     database = open_database()
     match arguments:
         case ["connect", bank]:
-            connect(config, bank, "NL")
+            country = country_of(config, database)
+            if country is None:
+                sys.exit("No country known yet: finance-forecast connect BANK COUNTRY")
+            connect(config, bank, country)
         case ["connect", bank, country]:
             connect(config, bank, country.upper())
         case ["finish", redirect_url]:

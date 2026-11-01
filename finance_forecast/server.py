@@ -28,6 +28,7 @@ from finance_forecast.enable_banking import APPLICATION_ID_PATTERN, DEFAULT_REDI
 from finance_forecast.forecast import budget_line_details, build_forecast, what_if
 from finance_forecast.importers import import_csv
 from finance_forecast.model import build_model
+from finance_forecast.region import REGIONS, country_of, region
 from finance_forecast.sync import SYNC_ON_START_AFTER, last_sync_time, sync
 from finance_forecast.timeline import build_timeline
 
@@ -60,6 +61,7 @@ def dashboard_data(database):
     transaction_count = database.execute("SELECT COUNT(*) FROM transactions").fetchone()[0]
     return {
         "forecast": build_forecast(database, DASHBOARD_MONTHS),
+        "region": region(load_config(), database),
         "accounts": accounts,
         "last_synced": last_synced,
         "transaction_count": transaction_count,
@@ -87,13 +89,17 @@ def setup_status(database):
         "banks": [dict(bank) for bank in banks],
         "trading212": bool(config.get("trading212_api_key")),
         "tiingo": bool(config.get("tiingo_api_key")),
+        "country": country_of(config, database),
+        "countries": sorted(REGIONS),
         "transaction_count": database.execute("SELECT COUNT(*) FROM transactions").fetchone()[0],
     }
 
 
 def run_setup_step(database, step):
     match step:
-        case {"step": "enable_banking", "application_id": str(application_id), "key": str(key), "redirect_url": str(redirect_url)}:
+        case {"step": "enable_banking", "application_id": str(application_id), "key": str(key), "redirect_url": str(redirect_url), "country": str(country)}:
+            if country.upper() not in REGIONS:
+                raise ValueError(f"pick one of these countries: {', '.join(sorted(REGIONS))}")
             if not APPLICATION_ID_PATTERN.match(application_id.strip()):
                 raise ValueError("that doesn't look like an Enable Banking application ID")
             try:
@@ -103,9 +109,11 @@ def run_setup_step(database, step):
             previous_config = load_config()
             key_path = os.path.join(CONFIG_DIR, application_id.strip() + ".pem")
             write_private(key_path, key)
-            save_config({"enable_banking_application_id": application_id.strip(), "redirect_url": redirect_url.strip() or DEFAULT_REDIRECT_URL})
+            save_config(
+                {"enable_banking_application_id": application_id.strip(), "redirect_url": redirect_url.strip() or DEFAULT_REDIRECT_URL, "country": country.upper()}
+            )
             try:
-                return {"banks": sorted(aspsp["name"] for aspsp in list_banks(load_config(), "NL"))}
+                return {"banks": sorted(aspsp["name"] for aspsp in list_banks(load_config(), country.upper()))}
             except SystemExit as error:
                 os.remove(key_path)
                 write_private(CONFIG, json.dumps(previous_config, indent=2))

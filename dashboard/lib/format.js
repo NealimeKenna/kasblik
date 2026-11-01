@@ -1,7 +1,23 @@
-const money = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" });
-const wholeMoney = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const monthName = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 const dayName = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const shortDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
+let locale;
+let money;
+let wholeMoney;
+let compactMoney;
+let decimalSeparator;
+
+export function setRegion(region) {
+  locale = region.locale ?? undefined;
+  const currency = region.currency ?? "EUR";
+  money = new Intl.NumberFormat(locale, { style: "currency", currency });
+  wholeMoney = new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 0 });
+  compactMoney = new Intl.NumberFormat(locale, { style: "currency", currency, notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: 1 });
+  decimalSeparator = new Intl.NumberFormat(locale).formatToParts(1.5).find((part) => part.type === "decimal").value;
+}
+
+setRegion({});
 
 export function formatMoney(cents) {
   return money.format(cents / 100);
@@ -12,11 +28,15 @@ export function formatWholeMoney(cents) {
 }
 
 export function formatCompactMoney(cents) {
-  const euros = cents / 100;
-  if (Math.abs(euros) < 1000) {
-    return wholeMoney.format(euros);
-  }
-  return `€ ${(euros / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 1 })}K`;
+  return Math.abs(cents) < 100000 ? wholeMoney.format(cents / 100) : compactMoney.format(cents / 100);
+}
+
+export function formatPlainMoney(cents) {
+  return formatNumber(cents / 100, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+export function formatNumber(value, options) {
+  return value.toLocaleString(locale, options);
 }
 
 export function formatMonth(yearMonth) {
@@ -28,21 +48,20 @@ export function formatDate(isoDate) {
 }
 
 export function parseMoney(text) {
-  const cleaned = text.replace(/[€\s]/g, "");
-  const usesDutchSeparators = cleaned.includes(",") || /^-?\d{1,3}(\.\d{3})+$/.test(cleaned);
-  const normalized = usesDutchSeparators ? cleaned.replace(/\./g, "").replace(",", ".") : cleaned;
-  const euros = Number(normalized);
-  if (normalized === "" || Number.isNaN(euros)) {
+  const otherSeparator = decimalSeparator === "," ? "." : ",";
+  const digits = text.replace(/[\s'’]/g, "").replace(/\u2212/g, "-").replace(/[^\d.,-]/g, "");
+  const isGrouped = new RegExp(`^-?\\d{1,3}(\\${otherSeparator}\\d{3})+$`).test(digits);
+  const normalized = digits.includes(decimalSeparator)
+    ? digits.split(otherSeparator).join("").replace(decimalSeparator, ".")
+    : isGrouped
+      ? digits.split(otherSeparator).join("")
+      : digits.replace(otherSeparator, ".");
+  const amount = Number(normalized);
+  if (!/\d/.test(normalized) || Number.isNaN(amount)) {
     throw new Error(`"${text}" is not an amount`);
   }
-  return Math.round(euros * 100);
+  return Math.round(amount * 100);
 }
-
-export function formatPlainMoney(cents) {
-  return (cents / 100).toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-const shortDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 export function formatPeriod(start, granularity, withYear) {
   if (granularity === "month") {

@@ -30,6 +30,7 @@
             private key file (<code>.pem</code>) it gives you.
           </p>
           <form class="setup-form" id="setup-bank-access-form">
+            <label>Country you live in <select id="setup-home-country" required></select></label>
             <label>Application ID <input type="text" id="setup-application-id" required /></label>
             <label>Private key file <input type="file" id="setup-key-file" accept=".pem" required /></label>
             <label>Redirect URL <input type="text" id="setup-redirect-url" required /></label>
@@ -46,7 +47,7 @@
             "Paste address and connect". Repeat for each bank.
           </p>
           <form class="setup-form" id="setup-login-form">
-            <label>Country <input type="text" id="setup-country" value="NL" maxlength="2" size="3" required /></label>
+            <label>Bank's country <select id="setup-country" required></select></label>
             <label>Bank <select id="setup-bank" required></select></label>
             <button type="submit" class="link primary">Get the login link</button>
             <span class="muted setup-status" aria-live="polite"></span>
@@ -139,7 +140,7 @@
 
       <chart-card class="investments-only" id="what-if-card" heading="What if: Trading 212 deposit per month" subtitle="Drag to see what a different monthly deposit does to your bank balance and Trading 212. The charts above follow the slider, the tiles keep your current deposits. This is the forecast's math, not advice.">
         <div class="what-if-control">
-          <input type="range" id="what-if-deposit" min="0" max="1000" step="5" aria-label="Deposit per month in euros" />
+          <input type="range" id="what-if-deposit" min="0" max="1000" step="5" aria-label="Deposit per month" />
           <output id="what-if-value" for="what-if-deposit"></output>
           <button type="button" class="link" id="what-if-reset">Back to current</button>
         </div>
@@ -186,7 +187,7 @@
                 <data-table id="one-offs-table"></data-table>
               </div>
               <div id="large-purchases-panel" role="tabpanel" hidden>
-                <p class="muted panel-note">One-offs of € 1.000 or more in the last 3 years. They count in the one-off average unless you tick them as one-time.</p>
+                <p class="muted panel-note">One-offs of <span id="large-one-off-minimum"></span> or more in the last 3 years. They count in the one-off average unless you tick them as one-time.</p>
                 <div class="settings" id="large-one-offs"></div>
                 <p class="muted" id="large-one-offs-status" aria-live="polite"></p>
               </div>
@@ -323,7 +324,7 @@
         history and settings stay as they are.
       </p>
       <form class="setup-form" id="reconnect-login-form">
-        <label>Country <input type="text" id="reconnect-country" value="NL" maxlength="2" size="3" required /></label>
+        <label>Bank's country <select id="reconnect-country" required></select></label>
         <label>Bank <select id="reconnect-bank" required></select></label>
         <button type="submit" class="link primary">Get the login link</button>
         <span class="muted setup-status" aria-live="polite"></span>
