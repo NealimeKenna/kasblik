@@ -418,6 +418,13 @@ function busiestMonths(factors) {
   return `${fullMonthName(first.month)} and ${fullMonthName(second.month)}`;
 }
 
+function budgetDetail(budget) {
+  const ownStarts = budget.lines.filter((line) => line.from).length;
+  const general = budget.start_month ? `${budget.lines.length} lines from ${formatMonth(budget.start_month)}` : `${budget.lines.length} lines, no general start month`;
+  const own = ownStarts ? `, ${ownStarts} with their own start` : "";
+  return `${general}${own}. Off: matched spending counts as one-offs`;
+}
+
 function showSettings(forecast) {
   const { settings, budget, recurring, one_off_season: season, investments } = forecast;
   const varyingBills = recurring.filter((payment) => payment.period.endsWith("varies"));
@@ -427,7 +434,7 @@ function showSettings(forecast) {
     {
       name: "budget",
       label: "Budget lines",
-      detail: budget.start_month ? `${budget.lines.length} lines from ${formatMonth(budget.start_month)}. Off: matched spending counts as one-offs` : "No start month set",
+      detail: budgetDetail(budget),
     },
     {
       name: "varying_bills",
@@ -1026,6 +1033,7 @@ async function showLineDetails(index) {
   document.getElementById("line-name").value = details.line.name;
   document.getElementById("line-amount").value = formatPlainMoney(details.line.cents);
   document.getElementById("line-match").value = details.line.match.join(", ");
+  document.getElementById("line-from").value = details.line.from ?? "";
   document.getElementById("line-until").value = details.line.until ?? "";
   document.getElementById("line-by-card").checked = details.line.by_card;
   const stats = [
@@ -1074,6 +1082,7 @@ document.getElementById("line-edit").addEventListener("submit", (event) => {
       name: document.getElementById("line-name").value,
       amount: document.getElementById("line-amount").value,
       match: document.getElementById("line-match").value,
+      starts: document.getElementById("line-from").value,
       until: document.getElementById("line-until").value,
       byCard: document.getElementById("line-by-card").checked,
     });

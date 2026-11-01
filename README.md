@@ -126,9 +126,10 @@ day, so each payment lands on its own date.
    either. Without a counterparty name, ING's description is used with its period and dates
    cut off.
 2. **Budget.** From its start month each line counts at its budgeted amount until its real
-   payments recur, then at the actual amount. Before the start month, a line's non-recurring
-   matched spending counts at its average over the last 3 months. A line is linked to
-   transactions by match words (a word in the counterparty name or description, in the same
+   payments recur, then at the actual amount. A line can have its own start month, for
+   example a cost that only begins next year; otherwise the budget's start applies. Before
+   its start, a line's non-recurring matched spending counts at its average over the last 3
+   months. A line is linked to transactions by match words (a word in the counterparty name or description, in the same
    direction: costs match costs, income matches income). A line can have an end month, after
    which it stops, together with the recurring payments matched to it.
 3. **Credit card.** The card bill from the bank is the total that's forecast. Lines marked

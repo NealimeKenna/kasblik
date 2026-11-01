@@ -26,7 +26,7 @@ class BudgetEditor extends HTMLElement {
     const toolbar = document.createElement("div");
     toolbar.className = "budget-toolbar";
     const startLabel = document.createElement("label");
-    startLabel.textContent = "Starts ";
+    startLabel.textContent = "Budget starts ";
     this.#startMonth.type = "month";
     this.#startMonth.value = this.#budget.start_month ?? "";
     startLabel.append(this.#startMonth);
@@ -42,6 +42,7 @@ class BudgetEditor extends HTMLElement {
       ["Line", ""],
       ["Per month", "align-end"],
       ["Match words", ""],
+      ["Starts", ""],
       ["Ends", ""],
       ["Card", ""],
       [`Last ${this.#budget.comparison_months} months`, "align-end"],
@@ -67,7 +68,7 @@ class BudgetEditor extends HTMLElement {
     this.replaceChildren(toolbar, scroller);
   }
 
-  updateLine(index, { name, amount, match, until, byCard }) {
+  updateLine(index, { name, amount, match, starts, until, byCard }) {
     const row = [...this.#rows.rows].find((tableRow) => tableRow.dataset.index === String(index));
     if (!row) {
       throw new Error("this line was removed from the table");
@@ -76,6 +77,7 @@ class BudgetEditor extends HTMLElement {
     field("name").value = name;
     field("amount").value = amount;
     field("match").value = match;
+    field("from").value = starts;
     field("until").value = until;
     field("by_card").checked = byCard;
     const savedIndex = [...this.#rows.rows].indexOf(row);
@@ -90,6 +92,9 @@ class BudgetEditor extends HTMLElement {
     const amount = this.#input(formatPlainMoney(line.cents), "amount");
     const match = this.#input(line.match.join(", "), "match");
     match.placeholder = "words in name or description";
+    const starts = this.#input(line.from ?? "", "from");
+    starts.type = "month";
+    starts.title = "First month this line counts at its budget. Leave empty to use the budget's start.";
     const until = this.#input(line.until ?? "", "until");
     until.type = "month";
     until.title = "Last month this line counts. Leave empty if it keeps going.";
@@ -112,6 +117,7 @@ class BudgetEditor extends HTMLElement {
       [name, "", null],
       [amount, "align-end", null],
       [match, "", null],
+      [starts, "", "Starts"],
       [until, "", "Ends"],
       [byCard, "", "Card"],
       [hasStatistics ? formatMoney(line.recent_average) : "", `align-end ${hasStatistics ? moneyTone(line.recent_average) : ""}`, `Last ${this.#budget.comparison_months} months`],
@@ -159,6 +165,7 @@ class BudgetEditor extends HTMLElement {
         name: value("name"),
         cents: parseMoney(value("amount")),
         match: value("match").split(","),
+        from: value("from") || null,
         until: value("until") || null,
         by_card: row.querySelector('[data-role="by_card"]').checked,
       };

@@ -120,7 +120,10 @@ def build_model(database, today, monthly_deposit=None):
         "settings": settings,
         "budget": budget,
         "lines": lines,
-        "budget_start": date.fromisoformat(budget["start_month"] + "-01") if budget["start_month"] and settings["budget"] else None,
+        "line_starts": [
+            date.fromisoformat(start_month + "-01") if settings["budget"] and (start_month := line.get("from") or budget["start_month"]) else None
+            for line in lines
+        ],
         "cash_flows": cash_flows,
         "card_flows": card_flows,
         "recurring": recurring,

@@ -81,7 +81,6 @@ def build_timeline(database, model, start, end, granularity):
                 "end": last_day.isoformat(),
                 "is_forecast": is_forecast,
                 "is_partly_forecast": not is_forecast and has_forecast_days,
-                "uses_budget": model["budget_start"] is not None and period >= model["budget_start"],
                 "money_in": money_in,
                 "money_out": money_out,
                 "net": money_in + money_out,

@@ -10,13 +10,16 @@ def line_has_ended(line, month):
     return bool(line.get("until")) and month > date.fromisoformat(line["until"] + "-01")
 
 
+def line_has_started(model, index, month):
+    start = model["line_starts"][index]
+    return start is not None and month >= start
+
+
 def card_lines_cents(model, month):
-    if model["budget_start"] is None or month < model["budget_start"]:
-        return 0
     return sum(
         cents
-        for line, cents in zip(model["lines"], model["line_forecast"])
-        if line.get("by_card") and not line_has_ended(line, month)
+        for index, (line, cents) in enumerate(zip(model["lines"], model["line_forecast"]))
+        if line.get("by_card") and line_has_started(model, index, month) and not line_has_ended(line, month)
     )
 
 
@@ -29,7 +32,7 @@ def line_payment(model, month, due, expected, spent):
 
 
 def forecast_events(model, end):
-    today, budget_start, settings = model["today"], model["budget_start"], model["settings"]
+    today, settings = model["today"], model["settings"]
     events = []
     for payment in model["active"]:
         replaced_by_what_if = model["monthly_deposit"] is not None
@@ -41,7 +44,7 @@ def forecast_events(model, end):
             due = next_date(payment["last_date"], payment["weeks"], payment["months"], count)
             if due > end or (payment["until"] and due > payment["until"]):
                 break
-            covered_by_budget = budget_start is not None and due >= budget_start and payment["line"] is not None
+            covered_by_budget = payment["line"] is not None and line_has_started(model, payment["line"], due)
             if due > today and not covered_by_budget:
                 cents = payment["cents"]
                 if is_card_bill(payment["party"]):
@@ -50,25 +53,18 @@ def forecast_events(model, end):
             count += 1
     if settings["budget"]:
         month = month_start(today)
-        while month <= end and (budget_start is None or month < budget_start):
-            last_day = calendar.monthrange(month.year, month.month)[1]
-            for line, expected, spent, due_day in zip(model["lines"], model["line_recent_one_offs"], model["line_spent_one_offs"], model["line_due_day"]):
-                if line_has_ended(line, month):
-                    continue
-                due, cents = line_payment(model, month, month.replace(day=min(due_day, last_day)), expected, spent)
-                if today < due <= end and due < month_start(month, 1) and round(cents):
-                    events.append({"date": due, "cents": round(cents), "label": line["name"], "is_deposit": False, "is_one_off": False})
-            month = month_start(month, 1)
-    if budget_start is not None:
-        month = max(budget_start, month_start(today))
         while month <= end:
             last_day = calendar.monthrange(month.year, month.month)[1]
-            for line, expected, spent, due_day in zip(model["lines"], model["line_forecast"], model["line_spent"], model["line_due_day"]):
+            for index, line in enumerate(model["lines"]):
                 if line_has_ended(line, month):
                     continue
-                due, cents = line_payment(model, month, month.replace(day=min(due_day, last_day)), expected, spent)
-                if today < due <= end and due < month_start(month, 1) and cents:
-                    events.append({"date": due, "cents": cents, "label": line["name"], "is_deposit": False, "is_one_off": False})
+                if line_has_started(model, index, month):
+                    expected, spent = model["line_forecast"][index], model["line_spent"][index]
+                else:
+                    expected, spent = model["line_recent_one_offs"][index], model["line_spent_one_offs"][index]
+                due, cents = line_payment(model, month, month.replace(day=min(model["line_due_day"][index], last_day)), expected, spent)
+                if today < due <= end and due < month_start(month, 1) and round(cents):
+                    events.append({"date": due, "cents": round(cents), "label": line["name"], "is_deposit": False, "is_one_off": False})
             month = month_start(month, 1)
     if model["monthly_deposit"]:
         month = month_start(today)

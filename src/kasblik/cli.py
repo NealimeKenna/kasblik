@@ -33,7 +33,7 @@ Recurring: two payments with the same counterparty and amount, two weeks, a mont
 apart on the same date (3 days margin, a month for yearly). A monthly bill that changes amount counts after
 3 payments, at its average over the last year. It stops when the next one doesn't arrive on time. Card and cash payments
 never count (from the bank's payment type), nor shops: unrecognised payments without an account number at mostly different amounts.
-Budget (edit it in the dashboard): from its start month each line counts at its budgeted amount until its
+Budget (edit it in the dashboard): from its start month (its own, or the budget's) each line counts at its budgeted amount until its
 payments recur, then at the actual amount. A line with an end month stops after it, recurring payments matched to it too.
 Extra pay (holiday pay, 13th month): every month in which past salary payers paid at least 20% extra (median
 over the years), at that share of the salary. In the Netherlands 8% of a year's salary in May until the history has a May.

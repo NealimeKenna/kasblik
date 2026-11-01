@@ -66,14 +66,18 @@ def save_budget(budget):
             "name": str(line["name"]).strip(),
             "cents": int(line["cents"]),
             "match": [str(word).strip().lower() for word in line["match"] if str(word).strip()],
+            "from": line.get("from") or None,
             "until": line.get("until") or None,
             "by_card": bool(line.get("by_card")),
         }
         for line in budget["lines"]
     ]
     for line in lines:
-        if line["until"] is not None:
-            date.fromisoformat(line["until"] + "-01")
+        for month in (line["from"], line["until"]):
+            if month is not None:
+                date.fromisoformat(month + "-01")
+        if line["from"] and line["until"] and line["from"] > line["until"]:
+            raise ValueError(f"{line['name']} starts after it ends")
     temporary_path = BUDGET + ".tmp"
     with open(os.open(temporary_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as file:
         json.dump({"start_month": budget["start_month"], "lines": lines}, file, indent=2, ensure_ascii=False)

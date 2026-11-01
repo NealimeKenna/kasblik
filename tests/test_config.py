@@ -18,13 +18,15 @@ def test_budget_is_cleaned_up_when_saved(config_files):
     saved = json.loads((config_files / "budget.json").read_text())
     assert saved == {
         "start_month": "2026-12",
-        "lines": [{"name": "Groceries", "cents": -45000, "match": ["jumbo", "ah"], "until": None, "by_card": False}],
+        "lines": [{"name": "Groceries", "cents": -45000, "match": ["jumbo", "ah"], "from": None, "until": None, "by_card": False}],
     }
 
 
 @pytest.mark.parametrize("budget", [
     {"start_month": "2026-13", "lines": []},
     {"start_month": None, "lines": [{"name": "Gym", "cents": -3500, "match": [], "until": "soon"}]},
+    {"start_month": None, "lines": [{"name": "Gym", "cents": -3500, "match": [], "from": "2026-13"}]},
+    {"start_month": None, "lines": [{"name": "Gym", "cents": -3500, "match": [], "from": "2027-05", "until": "2027-01"}]},
 ])
 def test_budget_with_bad_month_is_refused(budget):
     with pytest.raises(ValueError):

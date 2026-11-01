@@ -3,6 +3,7 @@ from datetime import date, timedelta
 import pytest
 
 from kasblik.cash_flows import TRADING212_DEPOSIT
+from kasblik.config import load_budget
 from kasblik.dates import month_start
 from kasblik.events import forecast_events
 from kasblik.forecast import WHAT_IF_YEARS, budget_line_details, build_forecast, what_if
@@ -113,3 +114,19 @@ def test_current_month_forecasts_what_is_left_of_each_budget_line(demo):
         ("Rent", next_month, -115000),
         ("Groceries", next_month, -45000),
     ]
+
+
+def test_budget_lines_with_their_own_start_month(demo, monkeypatch):
+    today = date.today()
+    start = month_start(today, 3)
+    budget = load_budget()
+    budget["lines"].append({"name": "Childcare", "cents": -60000, "match": ["kinderopvang"], "from": f"{start:%Y-%m}", "until": None, "by_card": False})
+    next(line for line in budget["lines"] if line["name"] == "Rent")["from"] = f"{start:%Y-%m}"
+    monkeypatch.setattr("kasblik.model.load_budget", lambda: budget)
+    end = month_start(today, 7) - timedelta(days=1)
+    events = forecast_events(build_model(demo, today), end)
+    childcare = [(event["date"], event["cents"]) for event in events if event["label"] == "Childcare"]
+    assert [day for day, _ in childcare] == [month_start(today, offset) for offset in range(3, 7)]
+    assert {cents for _, cents in childcare} == {-60000}
+    rent_months = [month_start(event["date"]) for event in events if event["label"] == "Rent"]
+    assert rent_months == [month_start(today, offset) for offset in range(1, 7)]
