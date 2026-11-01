@@ -1,4 +1,5 @@
 import json
+import os
 
 import pytest
 
@@ -53,3 +54,11 @@ def test_repeating_payment_saved_and_removed():
 def test_bad_repeat_is_refused(repeat):
     with pytest.raises(ValueError):
         config.save_repeating("main:1", repeat)
+
+
+def test_private_files_and_their_folder_are_only_for_the_owner(tmp_path, monkeypatch):
+    if os.name == "nt":
+        pytest.skip("Windows keeps a user's folders private by default")
+    path = tmp_path / "new-folder" / "config.json"
+    config.write_private(str(path), "{}")
+    assert (oct(path.parent.stat().st_mode & 0o777), oct(path.stat().st_mode & 0o777)) == ("0o700", "0o600")

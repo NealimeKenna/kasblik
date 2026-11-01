@@ -39,6 +39,7 @@ DASHBOARD_MONTHS = 6
 TIMELINE_GRANULARITIES = ("day", "week", "month")
 TIMELINE_MAX_DAYS = 7320
 WHAT_IF_MAX_DEPOSIT = 1_000_000
+LOCAL_HOST_NAMES = ("localhost", "127.0.0.1")
 
 
 def dashboard_data(database):
@@ -137,9 +138,23 @@ def run_setup_step(database, step):
 
 
 class DashboardHandler(http.server.SimpleHTTPRequestHandler):
+    def is_from_this_dashboard(self):
+        port = self.server.server_address[1]
+        local_hosts = {f"{name}:{port}" for name in LOCAL_HOST_NAMES}
+        origin = self.headers.get("Origin")
+        return self.headers.get("Host") in local_hosts and (origin is None or origin in {f"http://{host}" for host in local_hosts})
+
+    def do_HEAD(self):
+        if not self.is_from_this_dashboard():
+            self.send_error(403)
+            return
+        super().do_HEAD()
+
     def do_GET(self):
         url = urllib.parse.urlparse(self.path)
-        if url.path == "/api/dashboard":
+        if not self.is_from_this_dashboard():
+            self.send_error(403)
+        elif url.path == "/api/dashboard":
             self.send_dashboard()
         elif url.path == "/api/timeline":
             self.send_timeline(urllib.parse.parse_qs(url.query))
@@ -198,7 +213,9 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
-        if self.headers.get("Content-Type") != "application/json":
+        if not self.is_from_this_dashboard():
+            self.send_error(403)
+        elif self.headers.get("Content-Type") != "application/json":
             self.send_error(404)
         elif self.path == "/api/sync":
             self.run_sync()
@@ -292,6 +309,8 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
         super().end_headers()
 
     def log_message(self, format, *args):

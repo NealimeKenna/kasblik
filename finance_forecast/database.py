@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS balances (
 
 
 def open_database():
-    os.makedirs(os.path.dirname(DATABASE), exist_ok=True)
+    os.makedirs(os.path.dirname(DATABASE), mode=0o700, exist_ok=True)
     connection = sqlite3.connect(DATABASE)
     connection.row_factory = sqlite3.Row
     connection.executescript(SCHEMA)

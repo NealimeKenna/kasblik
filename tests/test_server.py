@@ -20,9 +20,9 @@ def base_url(demo):
     server.server_close()
 
 
-def request(url, body=None, content_type="application/json"):
+def request(url, body=None, content_type="application/json", headers=None):
     data = None if body is None else json.dumps(body).encode()
-    headers = {} if body is None else {"Content-Type": content_type}
+    headers = {**({} if body is None else {"Content-Type": content_type}), **(headers or {})}
     try:
         with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers)) as response:
             return response.status, response.read()
@@ -84,3 +84,23 @@ def test_demo_region_comes_from_its_ibans(base_url):
 def test_setup_refuses_unknown_country(base_url):
     step = {"step": "enable_banking", "application_id": "demo-application", "key": "", "redirect_url": "", "country": "XX"}
     assert json.loads(request(base_url + "/api/setup", step)[1])["error"].startswith("pick one of these countries")
+
+
+@pytest.mark.parametrize("path", ["/", "/api/dashboard", "/api/setup"])
+def test_other_host_names_are_refused(base_url, path):
+    port = base_url.rsplit(":", 1)[1]
+    assert request(base_url + path, headers={"Host": f"rebound.example:{port}"})[0] == 403
+
+
+def test_localhost_by_name_is_answered(base_url):
+    port = base_url.rsplit(":", 1)[1]
+    assert request(base_url + "/api/setup", headers={"Host": f"localhost:{port}"})[0] == 200
+
+
+def test_dashboard_cannot_be_framed_by_other_sites(base_url):
+    with urllib.request.urlopen(base_url + "/") as response:
+        assert (response.headers["X-Frame-Options"], response.headers["Content-Security-Policy"]) == ("DENY", "frame-ancestors 'none'")
+
+
+def test_posts_from_other_sites_are_refused(base_url):
+    assert request(base_url + "/api/settings", {"budget": True}, headers={"Origin": "https://evil.example"})[0] == 403
