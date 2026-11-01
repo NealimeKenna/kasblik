@@ -23,14 +23,14 @@ if not exist ".venv\Scripts\python.exe" (
     )
 )
 
-fc /b requirements.txt .venv\installed-requirements.txt >nul 2>nul
+fc /b pyproject.toml .venv\installed-pyproject.toml >nul 2>nul
 if errorlevel 1 (
-    ".venv\Scripts\python.exe" -m pip install --quiet --disable-pip-version-check -r requirements.txt
+    ".venv\Scripts\python.exe" -m pip install --quiet --disable-pip-version-check -e .
     if errorlevel 1 (
         pause
         exit /b 1
     )
-    copy /y requirements.txt .venv\installed-requirements.txt >nul
+    copy /y pyproject.toml .venv\installed-pyproject.toml >nul
 )
 
 ".venv\Scripts\python.exe" -c "import socket, sys; sys.exit(socket.socket().connect_ex(('127.0.0.1', %PORT%)) != 0)"

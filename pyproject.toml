@@ -1,3 +1,50 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "finance-forecast"
+version = "0.1.0"
+description = "Personal finance dashboard and forecast from your own bank accounts (PSD2) and Trading 212, stored locally"
+readme = "README.md"
+license = "PolyForm-Noncommercial-1.0.0"
+license-files = ["LICENSE"]
+authors = [{ name = "NealimeKenna" }]
+requires-python = ">=3.11"
+dependencies = [
+    "requests>=2.28",
+    "pyjwt[crypto]>=2.8",
+]
+classifiers = [
+    "Environment :: Web Environment",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Office/Business :: Financial",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+finance-forecast = "finance_forecast.cli:main"
+
+[project.urls]
+Source = "https://github.com/NealimeKenna/finance-forecast"
+
+[tool.setuptools.packages.find]
+include = ["finance_forecast*"]
+
+[tool.setuptools.package-data]
+finance_forecast = [
+    "dashboard/*.html",
+    "dashboard/*.js",
+    "dashboard/components/*.js",
+    "dashboard/lib/*.js",
+    "dashboard/styles/*.css",
+    "dashboard/vendor/*",
+]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]

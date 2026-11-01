@@ -35,6 +35,11 @@ dashboard.
 macOS and Windows support is new and hasn't been tried on a real machine yet. If something
 doesn't work there, please report what the window says.
 
+**As a command**, if you use [uv](https://docs.astral.sh/uv/) or pipx: `uv tool install .` or
+`pipx install .` in this folder installs `finance-forecast` with its own Python environment
+(uv also fetches a suitable Python if you don't have one). Then `finance-forecast dashboard`
+starts it from anywhere. Your data stays in the same place either way.
+
 ## Contents
 
 - [Quick start](#quick-start)
@@ -168,12 +173,12 @@ The start scripts and the setup page in the dashboard cover all of this; these a
 
 ```sh
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -e .
 ./finance-forecast dashboard
 ```
 
-On Windows that's `py -m venv .venv`, `.venv\Scripts\pip install -r requirements.txt` and
-`.venv\Scripts\python finance-forecast dashboard`.
+On Windows that's `py -m venv .venv`, `.venv\Scripts\pip install -e .` and
+`.venv\Scripts\finance-forecast dashboard`.
 
 The setup page saves the key as `~/.config/finance-forecast/APPLICATION_ID.pem` and the
 settings in `~/.config/finance-forecast/config.json`, both readable only by you. You can also
@@ -230,8 +235,8 @@ Credit card transaction downloads import the same way. Supported formats:
 | Budget, forecast settings | `~/.config/finance-forecast/budget.json`, `settings.json` |
 | One-time purchases, repeating payments | `~/.config/finance-forecast/one_time.json`, `repeating.json` |
 | Database, last sync | `~/.local/share/finance-forecast/finance.db`, `last_sync` |
-| Dashboard | `dashboard/` (plain HTML, CSS and web components; Chart.js in `dashboard/vendor/`) |
 | Code | `finance_forecast/` (Python package; `finance-forecast` in the root only starts it) |
+| Dashboard | `finance_forecast/dashboard/` (plain HTML, CSS and web components; Chart.js in `vendor/`) |
 
 View choices like the date range, table views, tabs and the what-if slider are kept in the
 browser. Only the code belongs in git; `.gitignore` keeps keys, databases and the demo out.
@@ -263,7 +268,7 @@ service, not even a private repository.
 Tests run on the demo household and small made-up cases, never on your own data:
 
 ```sh
-.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/pip install -e ".[dev]"
 .venv/bin/python -m pytest
 node --test "tests/*.test.mjs"     # dashboard amount parsing, Node 22 or newer
 ```

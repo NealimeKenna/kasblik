@@ -6,3 +6,6 @@ __pycache__/
 
 demo/home/
 .pytest_cache/
+build/
+dist/
+*.egg-info/

@@ -33,7 +33,7 @@ from finance_forecast.region import REGIONS, country_of, region
 from finance_forecast.sync import SYNC_ON_START_AFTER, last_sync_time, sync
 from finance_forecast.timeline import build_timeline
 
-DASHBOARD_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "dashboard")
+DASHBOARD_DIR = os.path.join(os.path.dirname(os.path.realpath(__file__)), "dashboard")
 DASHBOARD_PORT = 8770
 DASHBOARD_MONTHS = 6
 TIMELINE_GRANULARITIES = ("day", "week", "month")

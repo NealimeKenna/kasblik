@@ -17,9 +17,9 @@ if [ ! -x .venv/bin/python ]; then
     fi
 fi
 
-if ! cmp -s requirements.txt .venv/installed-requirements.txt; then
-    .venv/bin/pip install --quiet --disable-pip-version-check -r requirements.txt
-    cp requirements.txt .venv/installed-requirements.txt
+if ! cmp -s pyproject.toml .venv/installed-pyproject.toml; then
+    .venv/bin/pip install --quiet --disable-pip-version-check -e .
+    cp pyproject.toml .venv/installed-pyproject.toml
 fi
 
 if [ "$1" = "--add-to-menu" ]; then
