@@ -1,0 +1,77 @@
+import functools
+import http.server
+import json
+import threading
+import urllib.error
+import urllib.request
+
+import pytest
+
+from finance_forecast.server import DASHBOARD_DIR, DashboardHandler
+
+
+@pytest.fixture(scope="module")
+def base_url(demo):
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(DashboardHandler, directory=DASHBOARD_DIR))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{server.server_address[1]}"
+    server.shutdown()
+    server.server_close()
+
+
+def request(url, body=None, content_type="application/json"):
+    data = None if body is None else json.dumps(body).encode()
+    headers = {} if body is None else {"Content-Type": content_type}
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers)) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, error.read()
+
+
+@pytest.mark.parametrize("path", ["/", "/app.js", "/lib/format.js", "/vendor/chart.umd.min.js"])
+def test_dashboard_files_are_served(base_url, path):
+    assert request(base_url + path)[0] == 200
+
+
+@pytest.mark.parametrize("path, keys", [
+    ("/api/dashboard", {"forecast", "accounts", "last_synced", "transaction_count"}),
+    ("/api/setup", {"enable_banking", "banks", "trading212", "transaction_count"}),
+    ("/api/what-if?deposit=20000", {"monthly_deposit", "horizons", "lowest_balance"}),
+    ("/api/budget-line?index=0", {"line", "forecast", "transactions"}),
+])
+def test_api_answers(base_url, path, keys):
+    status, body = request(base_url + path)
+    assert status == 200
+    assert keys <= set(json.loads(body))
+
+
+def test_timeline_answers(base_url):
+    status, body = request(base_url + "/api/timeline?from=2026-01-01&to=2026-03-31&granularity=month")
+    assert status == 200
+    assert [row["start"] for row in json.loads(body)] == ["2026-01-01", "2026-02-01", "2026-03-01"]
+
+
+@pytest.mark.parametrize("path", [
+    "/api/timeline?from=2026-03-01&to=2026-01-01&granularity=month",
+    "/api/timeline?from=2000-01-01&to=2030-01-01&granularity=day",
+    "/api/timeline?from=2026-01-01&to=2026-02-01&granularity=year",
+    "/api/what-if?deposit=-1",
+    "/api/budget-line?index=99",
+])
+def test_bad_requests_are_refused(base_url, path):
+    assert request(base_url + path)[0] == 400
+
+
+def test_post_needs_json(base_url):
+    assert request(base_url + "/api/settings", {"budget": True}, content_type="text/plain")[0] == 404
+
+
+def test_bad_budget_is_refused(base_url):
+    assert request(base_url + "/api/budget", {"start_month": "2026-13", "lines": []})[0] == 400
+
+
+def test_unknown_setup_step_is_reported(base_url):
+    status, body = request(base_url + "/api/setup", {"step": "bogus"})
+    assert (status, json.loads(body)["error"]) == (200, "unknown setup step")

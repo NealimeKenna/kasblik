@@ -43,6 +43,7 @@ doesn't work there, please report what the window says.
 - [Use](#use)
 - [Files](#files)
 - [Limitations](#limitations)
+- [Development](#development)
 - [License](#license)
 
 ## What it shows
@@ -237,6 +238,18 @@ service, not even a private repository.
 - **The forecast extrapolates the past.** One-offs swing 25 to 45% from year to year, and a
   short Trading 212 history in a rising market gives a high growth rate. Treat it as a
   direction, not a promise, and nothing in it is financial advice.
+
+## Development
+
+Tests run on the demo household and small made-up cases, never on your own data:
+
+```sh
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest
+node --test "tests/*.test.mjs"     # dashboard amount parsing, Node 22 or newer
+```
+
+GitHub Actions runs them on every push, on Linux, macOS and Windows.
 
 ## License
 

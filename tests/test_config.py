@@ -1,0 +1,55 @@
+import json
+
+import pytest
+
+from finance_forecast import config
+
+
+@pytest.fixture(autouse=True)
+def config_files(tmp_path, monkeypatch):
+    for name in ("BUDGET", "SETTINGS", "REPEATING"):
+        monkeypatch.setattr(config, name, str(tmp_path / f"{name.lower()}.json"))
+    return tmp_path
+
+
+def test_budget_is_cleaned_up_when_saved(config_files):
+    config.save_budget({"start_month": "2026-12", "lines": [{"name": " Groceries ", "cents": "-45000", "match": [" Jumbo", "", "AH "]}]})
+    saved = json.loads((config_files / "budget.json").read_text())
+    assert saved == {
+        "start_month": "2026-12",
+        "lines": [{"name": "Groceries", "cents": -45000, "match": ["jumbo", "ah"], "until": None, "by_card": False}],
+    }
+
+
+@pytest.mark.parametrize("budget", [
+    {"start_month": "2026-13", "lines": []},
+    {"start_month": None, "lines": [{"name": "Gym", "cents": -3500, "match": [], "until": "soon"}]},
+])
+def test_budget_with_bad_month_is_refused(budget):
+    with pytest.raises(ValueError):
+        config.save_budget(budget)
+
+
+def test_settings_keep_defaults_and_refuse_unknown_names():
+    config.save_settings({"budget": False})
+    assert config.load_settings() == {**config.DEFAULT_SETTINGS, "budget": False}
+    with pytest.raises(ValueError, match="unknown setting"):
+        config.save_settings({"budgett": True})
+
+
+def test_repeating_payment_saved_and_removed():
+    config.save_repeating("main:1", {"every": "2", "unit": "weeks", "until": ""})
+    assert config.load_repeating() == {"main:1": {"every": 2, "unit": "weeks", "until": None}}
+    config.save_repeating("main:1", None)
+    assert config.load_repeating() == {}
+
+
+@pytest.mark.parametrize("repeat", [
+    {"every": 0, "unit": "months"},
+    {"every": 100, "unit": "months"},
+    {"every": 1, "unit": "days"},
+    {"every": 1, "unit": "months", "until": "2026-02-30"},
+])
+def test_bad_repeat_is_refused(repeat):
+    with pytest.raises(ValueError):
+        config.save_repeating("main:1", repeat)
