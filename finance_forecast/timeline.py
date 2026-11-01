@@ -1,0 +1,93 @@
+import math
+import statistics
+from datetime import timedelta
+
+from finance_forecast.cash_flows import TRADING212_DEPOSIT
+from finance_forecast.dates import month_start
+from finance_forecast.events import forecast_events
+from finance_forecast.investments.returns import investment_values
+from finance_forecast.one_offs import is_one_off_spending
+
+LIKELY_RANGE = 0.8
+LIKELY_RANGE_SPREAD = statistics.NormalDist().inv_cdf(0.5 + LIKELY_RANGE / 2)
+
+
+def period_starts(start, end, granularity):
+    period = {"day": start, "week": start - timedelta(days=start.weekday()), "month": month_start(start)}[granularity]
+    while period <= end:
+        yield period
+        period = {"day": period + timedelta(days=1), "week": period + timedelta(days=7), "month": month_start(period, 1)}[granularity]
+
+
+def build_timeline(database, model, start, end, granularity):
+    today = model["today"]
+    events = forecast_events(model, end)
+    periods = list(period_starts(start, end, granularity))
+    period_ends = [*periods[1:], {"day": periods[-1] + timedelta(days=1), "week": periods[-1] + timedelta(days=7), "month": month_start(periods[-1], 1)}[granularity]]
+    settings = model["settings"]
+    growth_per_day = (1 + model["investment_return"]["portfolio_annual"]) ** (1 / 365) if settings["trading212_growth"] else 1
+    spread_per_year = model["investment_return"]["volatility"] * LIKELY_RANGE_SPREAD
+    first_bank_day = min(booking_date for booking_date, _ in model["bank_rows"])
+    past_values = investment_values(database, [min(period_end - timedelta(days=1), today).isoformat() for period_end in period_ends])
+
+    rows = []
+    for period, period_end in zip(periods, period_ends):
+        is_forecast = period > today
+        last_day = period_end - timedelta(days=1)
+        if is_forecast:
+            in_period = [event for event in events if period <= event["date"] < period_end and not event["is_deposit"]]
+            money_in = sum(event["cents"] for event in in_period if event["cents"] > 0)
+            money_out = sum(event["cents"] for event in in_period if event["cents"] < 0)
+            one_off = sum(event["cents"] for event in in_period if event["is_one_off"])
+            future_events = [event for event in events if event["date"] < period_end]
+            future_deposits = [event for event in future_events if event["is_deposit"]]
+            balance = model["balance_now"] + sum(event["cents"] for event in future_events)
+            invested_parts = [(model["investment_now"], (last_day - today).days)] + [
+                (-event["cents"], (last_day - event["date"]).days) for event in future_deposits
+            ]
+            investment_value, investment_low, investment_high = (
+                round(sum(cents * growth_per_day**days * math.exp(spread * spread_per_year * math.sqrt(days / 365)) for cents, days in invested_parts))
+                for spread in (0, -1, 1)
+            )
+            if not settings["likely_ranges"]:
+                investment_low = investment_high = None
+            invested = model["investment_return"]["net_deposits"] - sum(event["cents"] for event in future_deposits)
+            period_days = (period_end - period).days
+            dividend_growth = (1 + model["investment_return"]["dividend_annual"]) ** (period_days / 365) - 1 if settings["trading212_growth"] else 0
+            dividends = round(investment_value * dividend_growth)
+        else:
+            in_period = [
+                cash_flow for cash_flow in model["cash_flows"]
+                if period <= cash_flow["date"] < period_end and cash_flow["party"] != TRADING212_DEPOSIT
+            ]
+            money_in = sum(cash_flow["cents"] for cash_flow in in_period if cash_flow["cents"] > 0)
+            money_out = sum(cash_flow["cents"] for cash_flow in in_period if cash_flow["cents"] < 0)
+            one_off = sum(cash_flow["cents"] for cash_flow in in_period if is_one_off_spending(cash_flow, model["recurring_sources"]))
+            has_bank_data = last_day.isoformat() >= first_bank_day
+            balance = model["balance_now"] - sum(cents for booking_date, cents in model["bank_rows"] if booking_date >= period_end.isoformat()) if has_bank_data else None
+            investment_value = model["investment_now"] if period_end > today else past_values[last_day.isoformat()]
+            investment_low = investment_high = None
+            invested = sum(cents for booking_date, cents in model["deposit_rows"] if booking_date < period_end.isoformat())
+            dividends = sum(cents for paid_on, cents in model["dividend_rows"] if period.isoformat() <= paid_on < period_end.isoformat())
+        rows.append(
+            {
+                "start": period.isoformat(),
+                "end": last_day.isoformat(),
+                "is_forecast": is_forecast,
+                "uses_budget": model["budget_start"] is not None and period >= model["budget_start"],
+                "money_in": money_in,
+                "money_out": money_out,
+                "net": money_in + money_out,
+                "one_off": one_off,
+                "balance": balance,
+                "investment_value": investment_value,
+                "investment_low": investment_low,
+                "investment_high": investment_high,
+                "invested": invested,
+                "total": None if investment_value is None or balance is None else balance + investment_value,
+                "total_low": None if investment_low is None else balance + investment_low,
+                "total_high": None if investment_high is None else balance + investment_high,
+                "dividends": dividends,
+            }
+        )
+    return rows

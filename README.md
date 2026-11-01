@@ -213,6 +213,7 @@ is safe. The ING credit card's transaction download (semicolon CSV) imports the 
 | One-time purchases, repeating payments | `~/.config/finance-forecast/one_time.json`, `repeating.json` |
 | Database, last sync | `~/.local/share/finance-forecast/finance.db`, `last_sync` |
 | Dashboard | `dashboard/` (plain HTML, CSS and web components; Chart.js in `dashboard/vendor/`) |
+| Code | `finance_forecast/` (Python package; `finance-forecast` in the root only starts it) |
 
 View choices like the date range, table views, tabs and the what-if slider are kept in the
 browser. Only the code belongs in git; `.gitignore` keeps keys, databases and the demo out.

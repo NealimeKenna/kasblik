@@ -6,8 +6,6 @@ Usage: demo/make-demo-data [FOLDER]   (default demo/home), then
        FINANCE_FORECAST_HOME=demo/home ./finance-forecast dashboard 8771
 """
 import calendar
-import importlib.machinery
-import importlib.util
 import json
 import math
 import os
@@ -29,15 +27,16 @@ shutil.rmtree(HOME, ignore_errors=True)
 os.makedirs(os.path.join(HOME, "config"))
 os.makedirs(os.path.join(HOME, "data"))
 os.environ["FINANCE_FORECAST_HOME"] = HOME
-app_path = os.path.join(DEMO_DIR, "..", "finance-forecast")
-loader = importlib.machinery.SourceFileLoader("finance_forecast", app_path)
-app = importlib.util.module_from_spec(importlib.util.spec_from_loader("finance_forecast", loader))
-loader.exec_module(app)
+sys.path.insert(0, os.path.dirname(DEMO_DIR))
+from finance_forecast.config import LAST_SYNC
+from finance_forecast.database import open_database
+from finance_forecast.dates import month_start
+from finance_forecast.investments.returns import investment_values
 
 random.seed(2026)
 today = date.today()
 start = date(today.year - YEARS_OF_HISTORY, 1, 1)
-database = app.open_database()
+database = open_database()
 database.executemany(
     "INSERT INTO accounts (id, source, bank, name, iban, currency, consent_valid_until) VALUES (?, 'enable_banking', 'Demo Bank', ?, ?, 'EUR', ?)",
     [
@@ -62,7 +61,7 @@ def months():
     month = start
     while month <= today:
         yield month
-        month = app.month_start(month, 1)
+        month = month_start(month, 1)
 
 
 def on_day(month, day):
@@ -86,7 +85,7 @@ for month in months():
     pay(MAIN, on_day(month, 5), -random.randint(8000, 26000), "Incasso Demo creditcard", "Incasso")
     if month.month == 3:
         pay(MAIN, on_day(month, 10), -35000, "Gemeente Demostad", "Incasso")
-    if month >= app.month_start(today, -30):
+    if month >= month_start(today, -30):
         pay(MAIN, on_day(month, 2), -15000, "Trading 212", "Online bankieren")
     for day in range(1, calendar.monthrange(month.year, month.month)[1] + 1, 3):
         pay(JOINT, on_day(month, day), -random.randint(1500, 7000), random.choice(["Jumbo Demostad", "Albert Heijn 1234"]), "Betaalautomaat")
@@ -119,7 +118,7 @@ trading_rows, fills, dividends = [], [], []
 held = {ticker: 0.0 for ticker in STOCKS}
 for month in months():
     deposit_day = on_day(month, 2)
-    if month < app.month_start(today, -30) or deposit_day > today:
+    if month < month_start(today, -30) or deposit_day > today:
         continue
     reference = f"demo-deposit-{month:%Y-%m}"
     trading_rows.append((reference, "trading212", deposit_day.isoformat(), 15000, "EUR", None, "DEPOSIT", json.dumps({"type": "DEPOSIT", "amount": 150, "reference": reference})))
@@ -142,12 +141,12 @@ database.executemany("INSERT INTO trading212_dividends VALUES (?, ?, ?, ?, ?)", 
 for account, opening in ((MAIN, 150000), (JOINT, 150000)):
     total = sum(cents for _, row_account, _, cents, *_ in bank_rows if row_account == account)
     database.execute("INSERT INTO balances VALUES (?, ?, ?, 'EUR')", (account, today.isoformat(), opening + total))
-investment = app.investment_values(database, [today.isoformat()])[today.isoformat()]
+investment = investment_values(database, [today.isoformat()])[today.isoformat()]
 database.execute("INSERT INTO balances VALUES ('trading212', ?, ?, 'EUR')", (today.isoformat(), investment))
 database.commit()
 
 budget = {
-    "start_month": f"{app.month_start(today, -6):%Y-%m}",
+    "start_month": f"{month_start(today, -6):%Y-%m}",
     "lines": [
         {"name": "Salary", "cents": 290000, "match": ["acme"], "until": None, "by_card": False},
         {"name": "Partner contribution", "cents": 90000, "match": ["a. doe"], "until": None, "by_card": False},
@@ -157,14 +156,14 @@ budget = {
         {"name": "Insurance", "cents": -4500, "match": ["verzekering"], "until": None, "by_card": False},
         {"name": "Phone", "cents": -2500, "match": ["mobiel"], "until": None, "by_card": False},
         {"name": "Streaming", "cents": -2500, "match": ["netflix", "spotify"], "until": None, "by_card": False},
-        {"name": "Gym", "cents": -3500, "match": ["sportschool"], "until": f"{app.month_start(today, 8):%Y-%m}", "by_card": False},
+        {"name": "Gym", "cents": -3500, "match": ["sportschool"], "until": f"{month_start(today, 8):%Y-%m}", "by_card": False},
         {"name": "Holiday", "cents": -15000, "match": ["camping"], "until": None, "by_card": False},
     ],
 }
 for name, content in (("budget.json", budget), ("config.json", {})):
     with open(os.path.join(HOME, "config", name), "w", encoding="utf-8") as file:
         json.dump(content, file, indent=2)
-with open(app.LAST_SYNC, "w", encoding="utf-8") as file:
+with open(LAST_SYNC, "w", encoding="utf-8") as file:
     file.write(datetime.now(timezone.utc).isoformat())
 print(f"Demo household in {HOME}: {len(bank_rows)} bank transactions, {len(fills)} order fills.")
 print(f"Run: FINANCE_FORECAST_HOME={HOME} ./finance-forecast dashboard 8771")

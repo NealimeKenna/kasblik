@@ -1,0 +1,141 @@
+import re
+from datetime import date
+
+from finance_forecast.cash_flows import TRADING212_DEPOSIT, load_card_flows, load_cash_flows
+from finance_forecast.config import ONE_TIME, load_budget, load_marked, load_repeating, load_settings
+from finance_forecast.dates import month_start
+from finance_forecast.holiday_pay import holiday_pay
+from finance_forecast.investments.returns import past_annual_return
+from finance_forecast.one_offs import one_off_season
+from finance_forecast.recurring import cadence_label, date_tolerance, find_recurring, next_date
+
+NAME_TITLES = re.compile(r"^(?:hr|mw|dhr|mevr)\.?\s+", re.IGNORECASE)
+BUDGET_COMPARISON_MONTHS = 3
+
+
+def matching_line(cash_flow, lines):
+    text = f"{cash_flow['party']} {cash_flow['description']}".lower()
+    return next(
+        (
+            index
+            for index, line in enumerate(lines)
+            if (line["cents"] < 0) == (cash_flow["cents"] < 0) and any(word in text for word in line["match"])
+        ),
+        None,
+    )
+
+
+def name_key(name):
+    return re.sub(r"[^a-z]", "", NAME_TITLES.sub("", name.strip().lower()))
+
+
+def household_keys(database):
+    holder_lists = [row[0] for row in database.execute("SELECT name FROM accounts WHERE name LIKE '%,%'")]
+    return {name_key(holder) for holders in holder_lists for holder in holders.split(",")}
+
+
+def build_model(database, today, monthly_deposit=None):
+    settings = load_settings()
+    budget = load_budget()
+    lines = budget["lines"]
+    cash_flows = load_cash_flows(database)
+    household = household_keys(database)
+    one_time = load_marked(ONE_TIME)
+    repeating = load_repeating()
+    for cash_flow in cash_flows:
+        cash_flow["line"] = matching_line(cash_flow, lines) if settings["budget"] else None
+        cash_flow["is_household"] = any(name_key(cash_flow["party"]).startswith(key) for key in household)
+        cash_flow["is_one_time"] = cash_flow["id"] in one_time
+        cash_flow["repeat"] = repeating.get(cash_flow["id"])
+    recurring = find_recurring(cash_flows, today, settings["varying_bills"])
+    for cash_flow in cash_flows:
+        is_detected = any(
+            payment["is_active"] and payment["party"].lower() == cash_flow["party"].lower() and payment["cents"] == cash_flow["cents"] for payment in recurring
+        )
+        repeat = cash_flow["repeat"]
+        if repeat and not is_detected:
+            weeks = repeat["every"] if repeat["unit"] == "weeks" else None
+            months = None if weeks else repeat["every"] * (12 if repeat["unit"] == "years" else 1)
+            until = date.fromisoformat(repeat["until"]) if repeat["until"] else None
+            recurring.append(
+                {
+                    "party": cash_flow["party"],
+                    "period": f"{cadence_label(weeks, months)}, marked",
+                    "weeks": weeks,
+                    "months": months,
+                    "until": until,
+                    "cents": cash_flow["cents"],
+                    "last_date": cash_flow["date"],
+                    "is_active": today <= next_date(cash_flow["date"], weeks, months) + date_tolerance(months),
+                    "line": cash_flow["line"],
+                }
+            )
+    recurring_sources = {(payment["party"].lower(), payment["cents"] < 0) for payment in recurring}
+    active = sorted((payment for payment in recurring if payment["is_active"]), key=lambda payment: payment["cents"])
+
+    line_actual = [None] * len(lines)
+    line_due_day = [1] * len(lines)
+    for payment in active:
+        if payment["line"] is not None and payment["months"] == 1:
+            line_actual[payment["line"]] = (line_actual[payment["line"]] or 0) + payment["cents"]
+            line_due_day[payment["line"]] = payment["last_date"].day
+
+    card_flows = load_card_flows(database)
+    for cash_flow in card_flows:
+        cash_flow["line"] = matching_line(cash_flow, lines) if settings["budget"] else None
+    for payment in find_recurring(card_flows, today, settings["varying_bills"]):
+        is_card_line = payment["line"] is not None and lines[payment["line"]].get("by_card")
+        if payment["is_active"] and is_card_line and payment["months"] == 1:
+            line_actual[payment["line"]] = (line_actual[payment["line"]] or 0) + payment["cents"]
+            line_due_day[payment["line"]] = payment["last_date"].day
+
+    comparison_start = month_start(today, -BUDGET_COMPARISON_MONTHS)
+    line_recent_one_offs = [0] * len(lines)
+    for cash_flow in cash_flows:
+        is_recurring = (cash_flow["party"].lower(), cash_flow["cents"] < 0) in recurring_sources
+        if cash_flow["line"] is not None and not is_recurring and comparison_start <= cash_flow["date"] < month_start(today):
+            line_recent_one_offs[cash_flow["line"]] += cash_flow["cents"] / BUDGET_COMPARISON_MONTHS
+
+    latest_balances = (
+        "SELECT a.source, b.amount_cents FROM balances b JOIN accounts a ON a.id = b.account_id "
+        "WHERE b.date = (SELECT MAX(date) FROM balances WHERE account_id = b.account_id)"
+    )
+    latest = database.execute(latest_balances).fetchall()
+    investment_now = sum(cents for source, cents in latest if source == "trading212")
+    return {
+        "today": today,
+        "settings": settings,
+        "budget": budget,
+        "lines": lines,
+        "budget_start": date.fromisoformat(budget["start_month"] + "-01") if budget["start_month"] and settings["budget"] else None,
+        "cash_flows": cash_flows,
+        "card_flows": card_flows,
+        "recurring": recurring,
+        "recurring_sources": recurring_sources,
+        "one_off_season": one_off_season(cash_flows, recurring_sources, today),
+        "holiday_pay": holiday_pay(cash_flows, active, recurring),
+        "active": active,
+        "line_actual": line_actual,
+        "line_forecast": [budgeted["cents"] if actual is None else actual for budgeted, actual in zip(lines, line_actual)],
+        "line_due_day": line_due_day,
+        "line_recent_one_offs": line_recent_one_offs,
+        "balance_now": sum(cents for source, cents in latest if source == "enable_banking"),
+        "investment_now": investment_now,
+        "monthly_deposit": monthly_deposit,
+        "deposit_now": next(
+            (
+                {"cents": -payment["cents"] * (52 / 12 / payment["weeks"] if payment["weeks"] else 1 / payment["months"]), "day": payment["last_date"].day}
+                for payment in active
+                if payment["party"] == TRADING212_DEPOSIT
+            ),
+            {"cents": 0, "day": 1},
+        ),
+        "investment_return": past_annual_return(database, investment_now, today),
+        "bank_rows": database.execute(
+            "SELECT t.booking_date, t.amount_cents FROM transactions t JOIN accounts a ON a.id = t.account_id WHERE a.source = 'enable_banking'"
+        ).fetchall(),
+        "dividend_rows": database.execute("SELECT paid_on, amount_cents FROM trading212_dividends").fetchall(),
+        "deposit_rows": database.execute(
+            "SELECT booking_date, amount_cents FROM transactions WHERE account_id = 'trading212' AND description IN ('DEPOSIT', 'WITHDRAW')"
+        ).fetchall(),
+    }

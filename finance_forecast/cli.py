@@ -1,0 +1,106 @@
+import os
+import sys
+
+from finance_forecast.config import load_config
+from finance_forecast.database import open_database
+from finance_forecast.enable_banking import connect, finish
+from finance_forecast.forecast import HISTORY_MONTHS, build_forecast
+from finance_forecast.importers import import_csv
+from finance_forecast.one_offs import ONE_OFF_LEVEL_MONTHS
+from finance_forecast.server import DASHBOARD_PORT, serve_dashboard
+from finance_forecast.sync import sync
+
+USAGE = """Track spending on your bank accounts (PSD2 via Enable Banking) and Trading 212 and forecast it.
+
+  finance-forecast connect BANK [COUNTRY]  start the bank login (PSD2 via Enable Banking), country defaults to NL
+  finance-forecast finish REDIRECT_URL     finish the login with the URL the bank sent you back to, then sync it
+  finance-forecast sync                    fetch new transactions and balances from all accounts
+  finance-forecast accounts                list connected accounts and when their consent ends
+  finance-forecast import CSV_FILE         add older history from a Mijn ING CSV download (comma-separated), only
+                                           the days before the bank connection's first transaction, or ING credit
+                                           card transactions (semicolon CSV)
+  finance-forecast forecast [MONTHS]       recurring payments and the expected balance per month, 6 months by default
+  finance-forecast dashboard [PORT]        open the dashboard in the browser (http://localhost:8770, has a Sync button), Ctrl+C stops it;
+                                           syncs first when the last sync is more than 12 hours ago
+
+Transfers between your own accounts are left out. Trading 212 deposits count as money leaving the bank.
+Recurring: two payments with the same counterparty and amount, two weeks, a month, a quarter or a year
+apart on the same date (3 days margin, a month for yearly). A monthly bill that changes amount counts after
+3 payments, at its average over the last year. It stops when the next one doesn't arrive on time. Pin and ATM payments never count.
+Budget (edit it in the dashboard): from its start month each line counts at its budgeted amount until its
+payments recur, then at the actual amount. A line with an end month stops after it, recurring payments matched to it too.
+Holiday pay: every May, learned from what past salary payers paid extra in May (median over the years),
+or 8% of a year's salary when there is no May in the history yet.
+Everything else is a one-off: forecast as your last 3 years of one-off spending minus money back per month (payments
+with the joint account's other holder and purchases ticked as one-time left out), spread over the calendar
+months like in past years (the median share per month, so one big purchase doesn't set the pattern).
+Trading 212 grows at its stocks' past yearly return (time-weighted, so deposit timing doesn't count), plus recurring deposits (which leave the bank forecast).
+The dashboard shades the likely range around it: where 8 in 10 outcomes land, from how much its value moved day to day.
+Its past value uses Tiingo closing prices for US stocks and ECB EUR/USD rates (tiingo_api_key in the config).
+
+Config:   ~/.config/finance-forecast/config.json
+Settings: ~/.config/finance-forecast/settings.json (what the forecast includes, toggle them in the dashboard)
+Budget:   ~/.config/finance-forecast/budget.json
+Database: ~/.local/share/finance-forecast/finance.db
+Set FINANCE_FORECAST_HOME to keep config and data in another folder instead (its config/ and data/), for
+example the demo: demo/make-demo-data, then FINANCE_FORECAST_HOME=demo/home ./finance-forecast dashboard 8771"""
+
+
+def list_accounts(database):
+    for account in database.execute("SELECT * FROM accounts ORDER BY bank, name"):
+        consent = f"consent until {account['consent_valid_until'][:10]}" if account["consent_valid_until"] else ""
+        print(f"{account['bank']:<12} {account['name'] or '':<24} {account['iban'] or '':<22} {consent}")
+
+
+def print_forecast(forecast):
+    print("Recurring payments\n")
+    for payment in forecast["recurring"]:
+        print(f"  {payment['party'][:34]:<34} {payment['period']:<9} {payment['cents'] / 100:>10.2f}  last {payment['last_date']}")
+    if forecast["budget"]["start_month"]:
+        print(f"\nBudget from {forecast['budget']['start_month']}")
+    print(
+        f"\nOne-off spending: {forecast['one_off_spending_average'] / 100:.2f} per month over the last {HISTORY_MONTHS} months, "
+        f"forecast at {forecast['one_off_season']['monthly'] / 100:.2f} (last {ONE_OFF_LEVEL_MONTHS} months) shaped by "
+        f"{forecast['one_off_season']['years']} years of history"
+    )
+    investments = forecast["investments"]
+    print(f"Bank balance now: {forecast['balance'] / 100:.2f}")
+    print(f"Trading 212 now: {investments['value'] / 100:.2f}, grows {investments['portfolio_annual'] * 100:.1f}% per year, your return {investments['annual'] * 100:.1f}% since {investments['since']}\n")
+    print(f"  {'month':<8} {'in':>10} {'out':>10} {'net':>10} {'balance':>10} {'trading 212':>12}")
+    for month in forecast["projection"]:
+        print(
+            f"  {month['month']}  {month['money_in'] / 100:>10.2f} {month['money_out'] / 100:>10.2f} "
+            f"{month['net'] / 100:>10.2f} {month['balance'] / 100:>10.2f} {month['investment_value'] / 100:>12.2f}"
+        )
+
+
+def main():
+    arguments = sys.argv[1:]
+    if not arguments or arguments[0] in ("-h", "--help"):
+        sys.exit(USAGE)
+    config = load_config()
+    database = open_database()
+    match arguments:
+        case ["connect", bank]:
+            connect(config, bank, "NL")
+        case ["connect", bank, country]:
+            connect(config, bank, country.upper())
+        case ["finish", redirect_url]:
+            finish(config, database, redirect_url)
+        case ["sync"]:
+            sync(config, database)
+        case ["accounts"]:
+            list_accounts(database)
+        case ["import", path]:
+            with open(path, encoding="utf-8-sig", newline="") as file:
+                import_csv(database, file, os.path.basename(path))
+        case ["forecast"]:
+            print_forecast(build_forecast(database, 6))
+        case ["forecast", months]:
+            print_forecast(build_forecast(database, int(months)))
+        case ["dashboard"]:
+            serve_dashboard(DASHBOARD_PORT)
+        case ["dashboard", port]:
+            serve_dashboard(int(port))
+        case _:
+            sys.exit(USAGE)
