@@ -71,6 +71,7 @@ starts it from anywhere. Your data stays in the same place either way.
 - [Setup](#setup)
 - [Use](#use)
 - [Files](#files)
+- [With an AI agent](#with-an-ai-agent)
 - [Limitations](#limitations)
 - [Development](#development)
 - [License](#license)
@@ -270,6 +271,15 @@ browser. Only the code belongs in git; `.gitignore` keeps keys, databases and th
 your own storage, encrypted if it leaves the house. History older than the bank still
 returns, the budget and the key can't be fetched again. Don't put them in a git hosting
 service, not even a private repository.
+
+## With an AI agent
+
+An AI agent can install and run Kasblik for you and answer questions about your money: the
+command line gives JSON (`kasblik forecast --json`, `kasblik timeline ...`) and `kasblik mcp`
+runs an MCP server with the same data, plus syncing and budget changes after you agree.
+[docs/agents.md](docs/agents.md) explains the setup, what only you should do (bank logins,
+keys) and the privacy trade-off: what the agent reads goes to its AI provider. Agents that work
+on the code itself read [AGENTS.md](AGENTS.md).
 
 ## Limitations
 

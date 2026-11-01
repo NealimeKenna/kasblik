@@ -35,7 +35,8 @@ Found a security problem? Don't open an issue; see [SECURITY.md](SECURITY.md).
 
 ## Development setup
 
-You need Python 3.11 or newer, and Node 22 or newer for the dashboard tests.
+You need Python 3.11 or newer, and Node 22 or newer for the dashboard tests. Working with a
+coding agent? It reads [AGENTS.md](AGENTS.md), which has the same rules in short.
 
 ```sh
 git clone https://github.com/NealimeKenna/kasblik.git
