@@ -2,6 +2,10 @@
 
 *Say "KAHS-blick". Dutch for a look at your cash, and a cash tin.*
 
+[![Tests](https://github.com/NealimeKenna/kasblik/actions/workflows/tests.yml/badge.svg)](https://github.com/NealimeKenna/kasblik/actions/workflows/tests.yml)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
+[![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue)](LICENSE)
+
 A personal finance dashboard that runs on your own PC. It reads your bank accounts and your
 Trading 212 portfolio, shows where your money goes, and forecasts your balance and net worth
 months and years ahead.
