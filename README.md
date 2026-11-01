@@ -92,8 +92,12 @@ day, so each payment lands on its own date.
    (3 days margin, a month for yearly payments). A bill that changes amount, like a credit
    card, counts once its last 3 payments came monthly, at its average over the last year,
    unless a fixed amount from the same counterparty still runs. A recurring payment stops as
-   soon as the next one is late. Pin and ATM payments never count. Without a counterparty
-   name, ING's description is used with its period and dates cut off.
+   soon as the next one is late. Card and cash payments never count: the bank's payment type
+   tells (ISO 20022 codes, Revolut's codes, or the type's wording in Dutch, English, German,
+   French or Spanish). For a bank whose types aren't recognised, a counterparty without an
+   account number that's paid mostly different amounts counts as a shop and doesn't recur
+   either. Without a counterparty name, ING's description is used with its period and dates
+   cut off.
 2. **Budget.** From its start month each line counts at its budgeted amount until its real
    payments recur, then at the actual amount. Before the start month, a line's non-recurring
    matched spending counts at its average over the last 3 months. A line is linked to

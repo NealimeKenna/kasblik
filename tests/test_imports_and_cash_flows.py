@@ -83,7 +83,7 @@ def test_ing_card_import_and_card_flows(database):
     import_csv(database, csv_file(CARD_COLUMNS, rows, delimiter=";"), "CreditCard_1234_2026.csv")
     assert tuple(database.execute("SELECT id, source FROM accounts").fetchone()) == ("ing-card-1234", "card")
     [streaming] = load_card_flows(database)
-    assert (streaming["party"], streaming["cents"], streaming["payment_type"]) == ("Streaming Service", -1250, "Purchase")
+    assert (streaming["party"], streaming["cents"], streaming["can_recur"]) == ("Streaming Service", -1250, True)
 
 
 def test_cash_flows_leave_out_own_transfers_and_trading212_payments(database):
@@ -98,7 +98,7 @@ def test_cash_flows_leave_out_own_transfers_and_trading212_payments(database):
     add_transaction(database, "trading212", "2026-01-20", 300, None, {"type": "INTEREST"}, description="INTEREST")
     flows = {flow["party"]: flow for flow in load_cash_flows(database)}
     assert set(flows) == {"Phone Company", TRADING212_DEPOSIT}
-    assert flows["Phone Company"]["payment_type"] == "Incasso"
+    assert (flows["Phone Company"]["payment_kind"], flows["Phone Company"]["can_recur"]) == ("direct debit", True)
     assert flows[TRADING212_DEPOSIT]["cents"] == -15000
 
 

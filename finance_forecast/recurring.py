@@ -8,7 +8,6 @@ SAME_DATE_TOLERANCE = timedelta(days=3)
 DATE_TOLERANCE_PER_GAP = {1: SAME_DATE_TOLERANCE, 3: SAME_DATE_TOLERANCE, 12: timedelta(days=31)}
 VARYING_BILL_PAYMENTS = 3
 VARYING_BILL_AVERAGE_PERIOD = timedelta(days=365)
-NEVER_RECURRING_PAYMENT_TYPES = {"Betaalautomaat", "Geldautomaat"}
 
 
 def next_date(day, weeks, months, count=1):
@@ -52,7 +51,7 @@ def find_recurring(cash_flows, today, include_varying_bills):
 
     parties = {}
     for cash_flow in cash_flows:
-        if cash_flow["payment_type"] not in NEVER_RECURRING_PAYMENT_TYPES:
+        if cash_flow["can_recur"]:
             parties.setdefault((cash_flow["account_id"], cash_flow["party"].lower(), cash_flow["cents"] < 0), []).append(cash_flow)
 
     recurring = []

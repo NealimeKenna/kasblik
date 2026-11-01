@@ -5,7 +5,6 @@ from finance_forecast.dates import month_start
 from finance_forecast.events import forecast_events
 from finance_forecast.model import BUDGET_COMPARISON_MONTHS, build_model, matching_line
 from finance_forecast.one_offs import ONE_OFF_LEVEL_MONTHS, is_one_off, is_one_off_spending
-from finance_forecast.recurring import NEVER_RECURRING_PAYMENT_TYPES
 from finance_forecast.timeline import build_timeline
 
 HISTORY_MONTHS = 12
@@ -90,7 +89,7 @@ def build_forecast(database, months):
         is_first = key not in payment_keys_seen
         payment_keys_seen.add(key)
         is_candidate = (
-            cash_flow["payment_type"] not in NEVER_RECURRING_PAYMENT_TYPES
+            cash_flow["can_recur"]
             and not cash_flow["is_household"]
             and cash_flow["line"] is None
             and cash_flow["party"].lower() not in varying_parties

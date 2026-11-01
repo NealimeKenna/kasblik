@@ -4,8 +4,8 @@ from finance_forecast.dates import add_months, month_start
 from finance_forecast.recurring import cadence_label, find_recurring
 
 
-def payment(day, cents=-1000, party="Demo Insurance", payment_type="Incasso", account_id="main"):
-    return {"account_id": account_id, "date": day, "cents": cents, "party": party, "payment_type": payment_type, "line": None}
+def payment(day, cents=-1000, party="Demo Insurance", can_recur=True, account_id="main"):
+    return {"account_id": account_id, "date": day, "cents": cents, "party": party, "can_recur": can_recur, "line": None}
 
 
 def test_add_months_clamps_to_month_end():
@@ -52,8 +52,8 @@ def test_biweekly_and_yearly_payments():
     assert (found["Municipality"]["months"], found["Municipality"]["period"]) == (12, "yearly")
 
 
-def test_card_terminal_and_atm_payments_never_recur():
-    payments = [payment(date(2026, month, 1), payment_type=payment_type) for month in (1, 2, 3) for payment_type in ("Betaalautomaat", "Geldautomaat")]
+def test_payments_that_cannot_recur_are_skipped():
+    payments = [payment(date(2026, month, 1), can_recur=False) for month in (1, 2, 3)]
     assert find_recurring(payments, date(2026, 3, 10), True) == []
 
 

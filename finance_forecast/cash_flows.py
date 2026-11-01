@@ -3,6 +3,7 @@ import re
 from datetime import date, timedelta
 
 from finance_forecast.dates import month_start
+from finance_forecast.payment_kinds import NEVER_RECURRING_KINDS, SHOP_MINIMUM_PAYMENTS, TRANSFER, payment_kind
 
 OWN_ACCOUNT_NAMES = ("trading 212",)
 TRADING212_DEPOSIT = "Trading 212 deposit"
@@ -23,14 +24,16 @@ def load_cash_flows(database):
             if transaction["type"] != "DEPOSIT":
                 continue
             party = TRADING212_DEPOSIT
-            payment_type = transaction["type"]
+            kind = TRANSFER
+            has_counterparty_account = True
         else:
             other_account = transaction.get("creditor_account" if row["amount_cents"] < 0 else "debtor_account") or {}
             party = row["counterparty"] or ING_DESCRIPTION_DATES.sub("", row["description"] or "").strip() or "unknown"
             is_own_account = other_account.get("iban") in own_ibans or party.lower() in own_names
             if is_own_account or any(name in party.lower() for name in OWN_ACCOUNT_NAMES):
                 continue
-            payment_type = (transaction.get("bank_transaction_code") or {}).get("description")
+            kind = payment_kind(transaction.get("bank_transaction_code"))
+            has_counterparty_account = bool(other_account.get("iban"))
         cash_flows.append(
             {
                 "id": f"{row['account_id']}:{row['id']}",
@@ -39,9 +42,18 @@ def load_cash_flows(database):
                 "cents": -row["amount_cents"] if party == TRADING212_DEPOSIT else row["amount_cents"],
                 "party": party,
                 "description": row["description"] or "",
-                "payment_type": payment_type,
+                "payment_kind": kind,
+                "has_counterparty_account": has_counterparty_account,
             }
         )
+
+    shop_amounts = {}
+    for cash_flow in cash_flows:
+        if cash_flow["payment_kind"] is None and not cash_flow["has_counterparty_account"] and cash_flow["cents"] < 0:
+            shop_amounts.setdefault(cash_flow["party"].lower(), []).append(cash_flow["cents"])
+    shops = {party for party, amounts in shop_amounts.items() if len(amounts) >= SHOP_MINIMUM_PAYMENTS and len(set(amounts)) > len(amounts) / 2}
+    for cash_flow in cash_flows:
+        cash_flow["can_recur"] = cash_flow["payment_kind"] not in NEVER_RECURRING_KINDS and cash_flow["party"].lower() not in shops
 
     bank_payments_to_trading212 = [
         (date.fromisoformat(booking_date), -cents)
@@ -77,7 +89,7 @@ def load_card_flows(database):
             "cents": row["amount_cents"],
             "party": row["counterparty"],
             "description": row["description"] or "",
-            "payment_type": json.loads(row["raw"])["bank_transaction_code"]["description"],
+            "can_recur": True,
         }
         for row in database.execute(
             "SELECT t.* FROM transactions t JOIN accounts a ON a.id = t.account_id WHERE a.source = 'card' ORDER BY t.booking_date"
