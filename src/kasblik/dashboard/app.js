@@ -1148,6 +1148,13 @@ function showSetupProgress(status) {
   document.getElementById("setup-done-note").textContent = status.banks.length ? "The first sync fetches your history; it can take a minute." : "Connect at least one bank first.";
 }
 
+function showSavedKeys(status) {
+  const saved = [status.trading212 && "Trading 212", status.tiingo && "Tiingo"].filter(Boolean);
+  document.getElementById("saved-keys").textContent = saved.length
+    ? `Saved now: ${new Intl.ListFormat("en", { type: "conjunction" }).format(saved)}.`
+    : "No keys saved yet.";
+}
+
 function fillCountries(status) {
   const names = new Intl.DisplayNames(["en"], { type: "region" });
   const guessed = navigator.languages.map((language) => language.split("-")[1]?.toUpperCase()).find((country) => status.countries.includes(country));
@@ -1280,23 +1287,23 @@ document.getElementById("setup-paste").addEventListener("click", async () => {
   }
 });
 
-document.getElementById("setup-keys-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const form = event.target;
-  try {
-    await postSetup({
-      step: "keys",
-      trading212_api_key: document.getElementById("setup-t212-key").value,
-      trading212_api_secret: document.getElementById("setup-t212-secret").value,
-      tiingo_api_key: document.getElementById("setup-tiingo-key").value,
-    });
-    form.reset();
-    showSetupProgress(await fetchDashboard("api/setup"));
-    setupStatus(form, "Saved");
-  } catch (error) {
-    setupStatus(form, `Not saved: ${error.message}`, true);
-  }
-});
+for (const form of document.querySelectorAll(".keys-form")) {
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const keys = Object.fromEntries(new FormData(form));
+    setupStatus(form, keys.trading212_api_key ? "Checking with Trading 212..." : "Saving...");
+    try {
+      await postSetup({ step: "keys", ...keys });
+      form.reset();
+      const status = await fetchDashboard("api/setup");
+      showSetupProgress(status);
+      showSavedKeys(status);
+      setupStatus(form, keys.trading212_api_key ? "Saved, Trading 212 accepted the key. Sync to fetch your portfolio." : "Saved");
+    } catch (error) {
+      setupStatus(form, `Not saved: ${error.message}`, true);
+    }
+  });
+}
 
 document.getElementById("setup-history-file").addEventListener("change", (event) => importFile(event, document.getElementById("setup-history-log")));
 
@@ -1318,6 +1325,7 @@ try {
   const status = await fetchDashboard("api/setup");
   fillCountries(status);
   showImportFormats(status.importers);
+  showSavedKeys(status);
   showTestedBanks(status.tested_banks);
   await (status.banks.length ? startDashboard() : runSetup(status));
 } catch (error) {

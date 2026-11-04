@@ -28,6 +28,7 @@ from kasblik.database import open_database
 from kasblik.enable_banking import APPLICATION_ID_PATTERN, DEFAULT_REDIRECT_URL, finish, list_banks, start_login
 from kasblik.forecast import budget_line_details, build_forecast, what_if
 from kasblik.importers import IMPORTERS, import_csv
+from kasblik.investments.trading212 import trading212_request
 from kasblik.model import build_model
 from kasblik.queries import accounts_overview, checked_deposit, timeline
 from kasblik.region import REGIONS, country_of, region
@@ -109,7 +110,19 @@ def run_setup_step(database, step):
             return {}
         case {"step": "keys", **keys}:
             allowed = ("trading212_api_key", "trading212_api_secret", "tiingo_api_key")
-            save_config({name: str(keys[name]).strip() for name in allowed if keys.get(name)})
+            filled_in = {name: str(keys.get(name) or "").strip() for name in allowed}
+            updates = {name: value for name, value in filled_in.items() if value}
+            if not updates:
+                raise ValueError("fill in a key to save")
+            has_trading212_key = "trading212_api_key" in updates
+            if has_trading212_key != ("trading212_api_secret" in updates):
+                raise ValueError("a Trading 212 key and its secret belong together, fill in both")
+            if has_trading212_key:
+                try:
+                    trading212_request(updates, "/api/v0/equity/account/summary")
+                except SystemExit as error:
+                    raise ValueError(f"Trading 212 didn't accept this key and secret; check its permissions and allowed IP addresses. {error}") from None
+            save_config(updates)
             return {}
         case _:
             raise ValueError("unknown setup step")

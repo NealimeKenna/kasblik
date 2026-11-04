@@ -70,10 +70,10 @@
             A Trading 212 API key and secret with read permissions (Settings, API in the Trading 212 app) adds your portfolio.
             A free <a href="https://www.tiingo.com" target="_blank" rel="noopener">Tiingo</a> key adds its value history.
           </p>
-          <form class="setup-form" id="setup-keys-form">
-            <label>Trading 212 key <input type="password" id="setup-t212-key" autocomplete="off" /></label>
-            <label>Trading 212 secret <input type="password" id="setup-t212-secret" autocomplete="off" /></label>
-            <label>Tiingo key <input type="password" id="setup-tiingo-key" autocomplete="off" /></label>
+          <form class="setup-form keys-form" method="post">
+            <label>Trading 212 key <input type="password" name="trading212_api_key" autocomplete="off" /></label>
+            <label>Trading 212 secret <input type="password" name="trading212_api_secret" autocomplete="off" /></label>
+            <label>Tiingo key <input type="password" name="tiingo_api_key" autocomplete="off" /></label>
             <button type="submit" class="link primary">Save</button>
             <span class="muted setup-status" aria-live="polite"></span>
           </form>
@@ -313,6 +313,22 @@
         <ul class="muted import-formats" data-kind="card"></ul>
         <input type="file" id="import-card-file" accept=".csv,text/csv" aria-label="Credit card CSV file" />
         <ul class="import-log" id="import-card-log"></ul>
+      </section>
+      <section class="import-item">
+        <h3>Trading 212 and stock prices</h3>
+        <p class="muted">
+          A Trading 212 API key and secret with read permissions (Settings, API in the Trading 212 app) adds your portfolio.
+          A free <a href="https://www.tiingo.com" target="_blank" rel="noopener">Tiingo</a> key adds its value history.
+          Fill in only what you want to add or replace; empty fields keep the saved key.
+        </p>
+        <p class="muted" id="saved-keys"></p>
+        <form class="setup-form keys-form" method="post">
+          <label>Trading 212 key <input type="password" name="trading212_api_key" autocomplete="off" /></label>
+          <label>Trading 212 secret <input type="password" name="trading212_api_secret" autocomplete="off" /></label>
+          <label>Tiingo key <input type="password" name="tiingo_api_key" autocomplete="off" /></label>
+          <button type="submit" class="link primary">Save</button>
+          <span class="muted setup-status" aria-live="polite"></span>
+        </form>
       </section>
     </dialog>
 

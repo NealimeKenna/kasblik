@@ -7,7 +7,8 @@ import urllib.request
 
 import pytest
 
-from kasblik.config import load_config, save_config
+import kasblik.server
+from kasblik.config import CONFIG, load_config, save_config, write_private
 from kasblik.server import DASHBOARD_DIR, DashboardHandler
 
 
@@ -108,11 +109,16 @@ def test_posts_from_other_sites_are_refused(base_url):
 
 
 @pytest.fixture
-def proxied_address():
+def restored_config():
     config = load_config()
+    yield
+    write_private(CONFIG, json.dumps(config, indent=2))
+
+
+@pytest.fixture
+def proxied_address(restored_config):
     save_config({"dashboard_addresses": ["finance.example.ts.net"]})
-    yield "finance.example.ts.net"
-    save_config({"dashboard_addresses": config.get("dashboard_addresses", [])})
+    return "finance.example.ts.net"
 
 
 def test_configured_proxy_address_is_answered(base_url, proxied_address):
@@ -126,3 +132,50 @@ def test_configured_proxy_address_is_answered(base_url, proxied_address):
 ])
 def test_proxy_address_needs_its_exact_name_over_https(base_url, proxied_address, headers):
     assert request(base_url + "/api/setup", headers=headers)[0] == 403
+
+
+@pytest.fixture
+def trading212_answers(monkeypatch):
+    checked_keys = []
+
+    def answer(config, path):
+        checked_keys.append(config["trading212_api_key"])
+        if config["trading212_api_key"] == "refused-key":
+            raise SystemExit(f"Trading 212 {path} failed (401):")
+        return {}
+
+    monkeypatch.setattr(kasblik.server, "trading212_request", answer)
+    return checked_keys
+
+
+def save_keys(base_url, **keys):
+    return json.loads(request(base_url + "/api/setup", {"step": "keys", **keys})[1])
+
+
+def test_trading212_key_is_saved_once_trading212_accepts_it(base_url, restored_config, trading212_answers):
+    assert save_keys(base_url, trading212_api_key=" new-key ", trading212_api_secret="new-secret", tiingo_api_key="")["error"] is None
+    assert trading212_answers == ["new-key"]
+    assert (load_config()["trading212_api_key"], load_config()["trading212_api_secret"]) == ("new-key", "new-secret")
+
+
+def test_refused_trading212_key_is_not_saved(base_url, restored_config, trading212_answers):
+    config = load_config()
+    result = save_keys(base_url, trading212_api_key="refused-key", trading212_api_secret="new-secret")
+    assert "allowed IP addresses" in result["error"]
+    assert load_config() == config
+
+
+def test_trading212_key_needs_its_secret(base_url, restored_config, trading212_answers):
+    result = save_keys(base_url, trading212_api_key="new-key", trading212_api_secret=" ")
+    assert result["error"].startswith("a Trading 212 key and its secret belong together")
+    assert trading212_answers == []
+
+
+def test_tiingo_key_alone_keeps_the_trading212_key(base_url, restored_config, trading212_answers):
+    save_config({"trading212_api_key": "kept-key"})
+    assert save_keys(base_url, trading212_api_key="", trading212_api_secret="", tiingo_api_key="new-tiingo")["error"] is None
+    assert (load_config()["trading212_api_key"], load_config()["tiingo_api_key"], trading212_answers) == ("kept-key", "new-tiingo", [])
+
+
+def test_empty_keys_form_is_not_reported_as_saved(base_url, restored_config, trading212_answers):
+    assert save_keys(base_url, trading212_api_key="", trading212_api_secret=" ", tiingo_api_key="")["error"] == "fill in a key to save"

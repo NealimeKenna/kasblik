@@ -108,7 +108,8 @@ name, amount, match words, end month and "paid by credit card" can be edited the
 
 The footer shows when you last synced, how far the history goes back, when bank access
 ends and the accounts. Sync from there (it asks first and lists what it fetches), or open
-**Imports & connections** for CSV files and to reconnect or add a bank.
+**Imports & connections** for CSV files, to reconnect or add a bank, and to add or replace the Trading 212
+and Tiingo keys.
 
 ## How the forecast works
 
