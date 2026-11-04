@@ -167,6 +167,12 @@ body {
   padding-bottom: 44px;
 }
 
+@media (max-width: 720px) {
+  body {
+    padding-bottom: 0;
+  }
+}
+
 button.link {
   background: none;
   border: 1px solid var(--border);

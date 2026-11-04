@@ -327,8 +327,45 @@ button.link.primary {
     color: var(--text-muted);
   }
 
+  budget-editor td[data-label]:has(input[type="month"]),
+  budget-editor td[data-label].align-end {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  budget-editor td[data-label]:has(input[type="month"]) {
+    flex: 1 1 35%;
+  }
+
+  budget-editor td[data-label].align-end {
+    flex: 1 1 31%;
+    text-align: left;
+  }
+
+  budget-editor td[data-label]:has(input[type="month"])::before,
+  budget-editor td[data-label].align-end::before {
+    content: attr(data-label);
+    font-size: 12px;
+  }
+
+  budget-editor input[type="month"] {
+    width: 100%;
+    min-width: 0;
+  }
+
+  budget-editor td[data-label]:has(input[type="checkbox"]) {
+    flex: 0 0 auto;
+    align-self: flex-end;
+    padding-bottom: 4px;
+  }
+
   budget-editor td:has(button) {
     order: 3;
+  }
+
+  budget-editor tr > td:nth-last-child(2) {
+    margin-left: auto;
   }
 
   budget-editor input[data-role="name"],
@@ -1030,4 +1067,35 @@ body.no-investments .investments-only {
 
 body.no-investments .tiles {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 720px) {
+  .detail-row > chart-card {
+    height: auto;
+  }
+
+  .scroll-area,
+  budget-editor .table-scroller {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .status-bar {
+    position: static;
+    margin-top: var(--gap);
+  }
+
+  .info-popover {
+    min-width: 0;
+    width: calc(100vw - 2 * var(--page-padding));
+  }
+
+  .line-edit label {
+    flex: 1 1 100%;
+  }
+
+  .line-edit label input:not([type="checkbox"]) {
+    flex: 1;
+    min-width: 0;
+  }
 }
