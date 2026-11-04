@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Kasblik</title>
+    <script src="lib/theme.js"></script>
     <link rel="stylesheet" href="styles/tokens.css" />
     <link rel="stylesheet" href="styles/base.css" />
     <link rel="stylesheet" href="styles/components.css" />
@@ -14,6 +15,12 @@
     <main>
       <header class="page">
         <h1>Kasblik</h1>
+        <button type="button" class="icon-button settings-button" id="settings-button" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
       </header>
 
       <section id="setup" class="setup" hidden aria-labelledby="setup-heading">
@@ -153,16 +160,9 @@
         <budget-editor id="budget-editor"></budget-editor>
       </chart-card>
 
-      <section class="detail-section" aria-labelledby="details-heading">
+      <section class="detail-section" id="forecast-details" aria-labelledby="details-heading">
         <h2 class="section-heading" id="details-heading">Forecast details</h2>
         <div class="detail-row">
-          <chart-card heading="Forecast includes" subtitle="Turn parts off to see what each one adds. Saved for the dashboard and the command line.">
-            <div class="scroll-area">
-              <div class="settings" id="settings-list"></div>
-              <p class="muted" id="settings-status" aria-live="polite"></p>
-            </div>
-          </chart-card>
-
           <chart-card heading="Payments" subtitle="What the forecast repeats, and new payments you can tell it to repeat.">
             <div class="scroll-area">
               <div id="recurring-panel" role="tabpanel">
@@ -244,13 +244,16 @@
         <label>Ends <input type="month" id="line-until" /></label>
         <label title="Taken out of the card bill so it counts once"><input type="checkbox" id="line-by-card" /> Paid by credit card</label>
         <button type="submit" class="link primary">Save</button>
+        <button type="button" class="link line-remove" id="line-remove">Remove line</button>
         <span class="muted" id="line-edit-status" aria-live="polite"></span>
       </form>
-      <div class="line-summary" id="line-summary"></div>
-      <bar-chart id="line-chart" aria-label="Amount per month for this budget line"></bar-chart>
-      <p class="muted" id="line-transactions-note"></p>
-      <div class="line-transactions">
-        <data-table id="line-transactions"></data-table>
+      <div class="line-details" id="line-details">
+        <div class="line-summary" id="line-summary"></div>
+        <bar-chart id="line-chart" aria-label="Amount per month for this budget line"></bar-chart>
+        <p class="muted" id="line-transactions-note"></p>
+        <div class="line-transactions">
+          <data-table id="line-transactions"></data-table>
+        </div>
       </div>
     </dialog>
 
@@ -282,54 +285,84 @@
       </form>
     </dialog>
 
-    <dialog id="imports-dialog" class="card" aria-labelledby="imports-dialog-heading">
+    <dialog id="settings-dialog" class="card" aria-labelledby="settings-heading">
       <header class="line-dialog-header">
-        <h2 id="imports-dialog-heading">Imports &amp; connections</h2>
+        <h2 id="settings-heading">Settings</h2>
         <form method="dialog"><button type="submit" class="link">Close</button></form>
       </header>
-      <section class="import-item">
-        <h3>Bank connections</h3>
-        <p class="muted">Bank access through PSD2 lasts up to 180 days. Reconnect a bank before it runs out, or connect another one.</p>
-        <ul class="bank-connections" id="bank-connections"></ul>
-        <button type="button" class="link" id="connect-new-bank">Connect another bank</button>
-      </section>
-      <section class="import-item">
-        <h3>Bank history (CSV)</h3>
-        <p class="muted">
-          For older transactions than the bank connection shares (many banks share only 90 days once the login is older than
-          that). Only days before the connection's first transaction are added, so importing again is safe. Supported:
-        </p>
-        <ul class="muted import-formats" data-kind="history"></ul>
-        <input type="file" id="import-history-file" accept=".csv,text/csv" aria-label="Bank history CSV file" />
-        <ul class="import-log" id="import-history-log"></ul>
-      </section>
-      <section class="import-item">
-        <h3>Credit card transactions (CSV)</h3>
-        <p class="muted">
-          Shows what the card bill is made of: budget lines also match card payments, and lines marked "Card" use their
-          actual card amount. The forecast keeps using the card bill from the bank, so an older import doesn't make it
-          wrong. Importing again adds only new ones. Supported:
-        </p>
-        <ul class="muted import-formats" data-kind="card"></ul>
-        <input type="file" id="import-card-file" accept=".csv,text/csv" aria-label="Credit card CSV file" />
-        <ul class="import-log" id="import-card-log"></ul>
-      </section>
-      <section class="import-item">
-        <h3>Trading 212 and stock prices</h3>
-        <p class="muted">
-          A Trading 212 API key and secret with read permissions (Settings, API in the Trading 212 app) adds your portfolio.
-          A free <a href="https://www.tiingo.com" target="_blank" rel="noopener">Tiingo</a> key adds its value history.
-          Fill in only what you want to add or replace; empty fields keep the saved key.
-        </p>
-        <p class="muted" id="saved-keys"></p>
-        <form class="setup-form keys-form" method="post">
-          <label>Trading 212 key <input type="password" name="trading212_api_key" autocomplete="off" /></label>
-          <label>Trading 212 secret <input type="password" name="trading212_api_secret" autocomplete="off" /></label>
-          <label>Tiingo key <input type="password" name="tiingo_api_key" autocomplete="off" /></label>
-          <button type="submit" class="link primary">Save</button>
-          <span class="muted setup-status" aria-live="polite"></span>
-        </form>
-      </section>
+      <div class="tabs settings-tabs" role="tablist" data-tabs="settings">
+        <button type="button" role="tab" data-panel="settings-display">Display</button>
+        <button type="button" role="tab" data-panel="settings-forecast">Forecast</button>
+        <button type="button" role="tab" data-panel="settings-imports">Imports &amp; connections</button>
+      </div>
+      <div id="settings-display" role="tabpanel">
+        <section class="import-item">
+          <h3>Theme</h3>
+          <div class="theme-choice" id="theme-choice">
+            <label><input type="radio" name="theme" value="system" /> Follow the system</label>
+            <label><input type="radio" name="theme" value="light" /> Light</label>
+            <label><input type="radio" name="theme" value="dark" /> Dark</label>
+          </div>
+        </section>
+        <section class="import-item">
+          <h3>Blocks</h3>
+          <p class="muted">Saved in this browser, so your phone and computer can show different blocks.</p>
+          <div class="settings" id="block-list"></div>
+        </section>
+      </div>
+      <div id="settings-forecast" role="tabpanel" hidden>
+        <section class="import-item">
+          <h3>Forecast includes</h3>
+          <p class="muted">Turn parts off to see what each one adds. Saved for the dashboard and the command line.</p>
+          <div class="settings" id="settings-list"></div>
+          <p class="muted" id="settings-status" aria-live="polite"></p>
+        </section>
+      </div>
+      <div id="settings-imports" role="tabpanel" hidden>
+        <section class="import-item">
+          <h3>Bank connections</h3>
+          <p class="muted">Bank access through PSD2 lasts up to 180 days. Reconnect a bank before it runs out, or connect another one.</p>
+          <ul class="bank-connections" id="bank-connections"></ul>
+          <button type="button" class="link" id="connect-new-bank">Connect another bank</button>
+        </section>
+        <section class="import-item">
+          <h3>Bank history (CSV)</h3>
+          <p class="muted">
+            For older transactions than the bank connection shares (many banks share only 90 days once the login is older than
+            that). Only days before the connection's first transaction are added, so importing again is safe. Supported:
+          </p>
+          <ul class="muted import-formats" data-kind="history"></ul>
+          <input type="file" id="import-history-file" accept=".csv,text/csv" aria-label="Bank history CSV file" />
+          <ul class="import-log" id="import-history-log"></ul>
+        </section>
+        <section class="import-item">
+          <h3>Credit card transactions (CSV)</h3>
+          <p class="muted">
+            Shows what the card bill is made of: budget lines also match card payments, and lines marked "Card" use their
+            actual card amount. The forecast keeps using the card bill from the bank, so an older import doesn't make it
+            wrong. Importing again adds only new ones. Supported:
+          </p>
+          <ul class="muted import-formats" data-kind="card"></ul>
+          <input type="file" id="import-card-file" accept=".csv,text/csv" aria-label="Credit card CSV file" />
+          <ul class="import-log" id="import-card-log"></ul>
+        </section>
+        <section class="import-item">
+          <h3>Trading 212 and stock prices</h3>
+          <p class="muted">
+            A Trading 212 API key and secret with read permissions (Settings, API in the Trading 212 app) adds your portfolio.
+            A free <a href="https://www.tiingo.com" target="_blank" rel="noopener">Tiingo</a> key adds its value history.
+            Fill in only what you want to add or replace; empty fields keep the saved key.
+          </p>
+          <p class="muted" id="saved-keys"></p>
+          <form class="setup-form keys-form" method="post">
+            <label>Trading 212 key <input type="password" name="trading212_api_key" autocomplete="off" /></label>
+            <label>Trading 212 secret <input type="password" name="trading212_api_secret" autocomplete="off" /></label>
+            <label>Tiingo key <input type="password" name="tiingo_api_key" autocomplete="off" /></label>
+            <button type="submit" class="link primary">Save</button>
+            <span class="muted setup-status" aria-live="polite"></span>
+          </form>
+        </section>
+      </div>
     </dialog>
 
     <dialog id="reconnect-dialog" class="card" aria-labelledby="reconnect-heading">

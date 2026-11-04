@@ -1,5 +1,3 @@
-const darkScheme = window.matchMedia("(prefers-color-scheme: dark)");
-
 export function token(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim();
 }
@@ -24,12 +22,12 @@ export class ChartElement extends HTMLElement {
   }
 
   connectedCallback() {
-    darkScheme.addEventListener("change", this.#redraw);
+    document.addEventListener("kasblik-theme-applied", this.#redraw);
     this.#render();
   }
 
   disconnectedCallback() {
-    darkScheme.removeEventListener("change", this.#redraw);
+    document.removeEventListener("kasblik-theme-applied", this.#redraw);
     this.#chart?.destroy();
     this.#chart = null;
   }

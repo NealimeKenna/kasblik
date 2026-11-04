@@ -90,10 +90,11 @@ against what you put in, and dividends, actual and forecast, by day, week or mon
 investment forecast and the total carry a shaded *likely range*: where 8 in 10 outcomes
 land, based on how much the portfolio moved day to day. Every chart has a table view.
 
-**Budget, what-if and the details behind the forecast.** The budget is edited right in the
-dashboard. Below it, "Forecast includes" switches each part of the forecast on or off,
-"Payments" lists what repeats and lets you mark a new payment as repeating, and "One-offs"
-shows the largest recent ones and lets you tick big purchases as one-time. The what-if
+**Budget, what-if and the details behind the forecast.** The budget shows one compact line
+per item with what the forecast uses, this month and the recent average; the pencil opens it
+to edit. Below it, "Payments" lists what repeats and lets you mark a new payment as
+repeating, and "One-offs" shows the largest recent ones and lets you tick big purchases as
+one-time. The what-if
 slider tries a different investment deposit per month and shows bank, investments and net
 worth after 1, 5 and 10 years, plus the lowest bank balance on the way. It's the forecast's
 math, not advice.
@@ -102,14 +103,20 @@ math, not advice.
 
 **Every budget line has a details view** with its budget, what the forecast uses, the
 averages, the amount per month over the last year and the transactions it matched. Its
-name, amount, match words, end month and "paid by credit card" can be edited there.
+name, amount, match words, start and end month and "paid by credit card" are edited there,
+and the line can be removed. "Add line" opens the same view for a new line.
 
 ![Details of the Groceries budget line with its monthly amounts and transactions](docs/screenshots/line-details.jpg)
 
+**Settings** (the cog at the top) has three tabs. *Display*: light, dark or follow the
+system, and which blocks to show, saved per browser so a phone can show fewer.
+*Forecast*: "Forecast includes" switches each part of the forecast on or off.
+*Imports & connections*: CSV files, reconnecting or adding a bank, and adding or replacing
+the Trading 212 and Tiingo keys.
+
 The footer shows when you last synced, how far the history goes back, when bank access
-ends and the accounts. Sync from there (it asks first and lists what it fetches), or open
-**Imports & connections** for CSV files, to reconnect or add a bank, and to add or replace the Trading 212
-and Tiingo keys.
+ends and the accounts. Sync from there (it asks first and lists what it fetches), or jump
+to Imports & connections.
 
 ## How the forecast works
 

@@ -637,6 +637,7 @@ function showDashboard({ forecast, region, accounts, last_synced: lastSynced, tr
   setRegion(region);
   hasInvestments = forecast.has_investments;
   document.body.classList.toggle("no-investments", !hasInvestments);
+  showBlocks();
   showSummary(forecast, accounts, lastSynced);
   showFooter(forecast, accounts, transactionCount);
   syncSources = { accounts, lastSynced };
@@ -708,8 +709,61 @@ function savedRange(presets) {
   return { presets, selected: presets[index] ? index : 0, granularity: saved?.granularity ?? "month" };
 }
 
-const importsDialog = document.getElementById("imports-dialog");
-document.getElementById("imports-button").addEventListener("click", () => importsDialog.showModal());
+const settingsDialog = document.getElementById("settings-dialog");
+
+function openSettings(panel) {
+  if (panel) {
+    settingsDialog.querySelector(`[role=tab][data-panel="${panel}"]`).click();
+  }
+  settingsDialog.showModal();
+}
+
+document.getElementById("settings-button").addEventListener("click", () => openSettings(null));
+document.getElementById("imports-button").addEventListener("click", () => openSettings("settings-imports"));
+
+const themeChoice = document.getElementById("theme-choice");
+themeChoice.querySelector(`input[value="${loadStored("theme", "system")}"]`).checked = true;
+themeChoice.addEventListener("change", (event) => {
+  store("theme", event.target.value);
+  document.dispatchEvent(new Event("kasblik-theme-chosen"));
+});
+
+const BLOCKS = [
+  { id: "balance-card", label: "Balance" },
+  { id: "cash-flow-card", label: "Money in and out" },
+  { id: "investments-card", label: "Trading 212", investmentsOnly: true },
+  { id: "dividends-card", label: "Trading 212 dividends", investmentsOnly: true },
+  { id: "what-if-card", label: "What if: Trading 212 deposit per month", investmentsOnly: true },
+  { id: "budget-card", label: "Budget" },
+  { id: "forecast-details", label: "Forecast details", detail: "Payments and one-offs" },
+];
+
+function showBlocks() {
+  const hiddenBlocks = loadStored("hidden-blocks", []);
+  for (const block of BLOCKS) {
+    document.getElementById(block.id).hidden = hiddenBlocks.includes(block.id);
+  }
+  document.getElementById("block-list").replaceChildren(
+    ...BLOCKS.filter((block) => hasInvestments || !block.investmentsOnly).map((block) => {
+      const row = document.createElement("label");
+      row.className = "setting";
+      const toggle = Object.assign(document.createElement("input"), { type: "checkbox", name: block.id, checked: !hiddenBlocks.includes(block.id) });
+      const text = document.createElement("span");
+      text.append(Object.assign(document.createElement("span"), { className: "setting-label", textContent: block.label }));
+      if (block.detail) {
+        text.append(Object.assign(document.createElement("span"), { className: "muted", textContent: block.detail }));
+      }
+      row.append(toggle, text);
+      return row;
+    }),
+  );
+}
+
+document.getElementById("block-list").addEventListener("change", (event) => {
+  const hiddenBlocks = loadStored("hidden-blocks", []).filter((id) => id !== event.target.name);
+  store("hidden-blocks", event.target.checked ? hiddenBlocks : [...hiddenBlocks, event.target.name]);
+  showBlocks();
+});
 
 async function importFile(event, log) {
   const [file] = event.target.files;
@@ -754,7 +808,7 @@ async function openReconnect(bank) {
   for (const status of reconnectDialog.querySelectorAll(".setup-status")) {
     status.textContent = "";
   }
-  importsDialog.close();
+  settingsDialog.close();
   reconnectDialog.showModal();
   const select = document.getElementById("reconnect-bank");
   select.replaceChildren(...(bank ? [new Option(bank, bank)] : []));
@@ -1023,11 +1077,29 @@ repeatDialog.addEventListener("close", async () => {
 
 const lineDialog = document.getElementById("line-dialog");
 const lineEditStatus = document.getElementById("line-edit-status");
+const lineRemove = document.getElementById("line-remove");
 let detailsLineIndex = null;
+
+function openLineDialog() {
+  lineEditStatus.textContent = "";
+  lineRemove.textContent = "Remove line";
+  lineDialog.showModal();
+}
+
+function openNewLine() {
+  detailsLineIndex = null;
+  document.getElementById("line-dialog-heading").textContent = "New budget line";
+  document.getElementById("line-edit").reset();
+  document.getElementById("line-details").hidden = true;
+  lineRemove.hidden = true;
+  openLineDialog();
+}
 
 async function showLineDetails(index) {
   const details = await fetchDashboard(`api/budget-line?index=${index}`);
   detailsLineIndex = index;
+  document.getElementById("line-details").hidden = false;
+  lineRemove.hidden = false;
   const isIncome = details.line.cents > 0;
   document.getElementById("line-dialog-heading").textContent = details.line.name;
   document.getElementById("line-name").value = details.line.name;
@@ -1070,29 +1142,43 @@ async function showLineDetails(index) {
     rows: details.transactions,
   };
   if (!lineDialog.open) {
-    lineEditStatus.textContent = "";
-    lineDialog.showModal();
+    openLineDialog();
   }
 }
 
 document.getElementById("line-edit").addEventListener("submit", (event) => {
   event.preventDefault();
   try {
-    detailsLineIndex = budgetEditor.updateLine(detailsLineIndex, {
+    const fields = {
       name: document.getElementById("line-name").value,
       amount: document.getElementById("line-amount").value,
       match: document.getElementById("line-match").value,
       starts: document.getElementById("line-from").value,
       until: document.getElementById("line-until").value,
       byCard: document.getElementById("line-by-card").checked,
-    });
+    };
+    if (detailsLineIndex === null) {
+      detailsLineIndex = budgetEditor.addLine(fields);
+    } else {
+      budgetEditor.updateLine(detailsLineIndex, fields);
+    }
     lineEditStatus.textContent = "Saving...";
   } catch (error) {
     lineEditStatus.textContent = `Not saved: ${error.message}`;
   }
 });
 
+lineRemove.addEventListener("click", () => {
+  if (lineRemove.textContent === "Remove line") {
+    lineRemove.textContent = "Click again to remove";
+    return;
+  }
+  budgetEditor.removeLine(detailsLineIndex);
+  lineDialog.close();
+});
+
 const budgetEditor = document.getElementById("budget-editor");
+budgetEditor.addEventListener("budget-add", openNewLine);
 budgetEditor.addEventListener("budget-details", (event) => showLineDetails(event.detail.index).catch(showError));
 budgetEditor.addEventListener("budget-save", async (event) => {
   try {
