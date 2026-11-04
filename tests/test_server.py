@@ -7,6 +7,7 @@ import urllib.request
 
 import pytest
 
+from kasblik.config import load_config, save_config
 from kasblik.server import DASHBOARD_DIR, DashboardHandler
 
 
@@ -104,3 +105,24 @@ def test_dashboard_cannot_be_framed_by_other_sites(base_url):
 
 def test_posts_from_other_sites_are_refused(base_url):
     assert request(base_url + "/api/settings", {"budget": True}, headers={"Origin": "https://evil.example"})[0] == 403
+
+
+@pytest.fixture
+def proxied_address():
+    config = load_config()
+    save_config({"dashboard_addresses": ["finance.example.ts.net"]})
+    yield "finance.example.ts.net"
+    save_config({"dashboard_addresses": config.get("dashboard_addresses", [])})
+
+
+def test_configured_proxy_address_is_answered(base_url, proxied_address):
+    headers = {"Host": proxied_address, "Origin": f"https://{proxied_address}"}
+    assert request(base_url + "/api/settings", {"budget": True}, headers=headers)[0] == 200
+
+
+@pytest.mark.parametrize("headers", [
+    {"Host": "other.example.ts.net"},
+    {"Host": "finance.example.ts.net", "Origin": "http://finance.example.ts.net"},
+])
+def test_proxy_address_needs_its_exact_name_over_https(base_url, proxied_address, headers):
+    assert request(base_url + "/api/setup", headers=headers)[0] == 403

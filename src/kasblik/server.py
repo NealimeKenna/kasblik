@@ -119,8 +119,10 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
     def is_from_this_dashboard(self):
         port = self.server.server_address[1]
         local_hosts = {f"{name}:{port}" for name in LOCAL_HOST_NAMES}
+        proxied_hosts = set(load_config().get("dashboard_addresses", []))
+        allowed_origins = {f"http://{host}" for host in local_hosts} | {f"https://{host}" for host in proxied_hosts}
         origin = self.headers.get("Origin")
-        return self.headers.get("Host") in local_hosts and (origin is None or origin in {f"http://{host}" for host in local_hosts})
+        return self.headers.get("Host") in local_hosts | proxied_hosts and (origin is None or origin in allowed_origins)
 
     def do_HEAD(self):
         if not self.is_from_this_dashboard():
@@ -291,7 +293,7 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def serve_dashboard(port):
+def serve_dashboard(port, opens_browser):
     database = open_database()
     has_banks = database.execute("SELECT COUNT(*) FROM accounts WHERE source = 'enable_banking'").fetchone()[0] > 0
     last_sync = last_sync_time(database)
@@ -306,7 +308,8 @@ def serve_dashboard(port):
     server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
     url = f"http://localhost:{port}/"
     print(f"Dashboard on {url}, Ctrl+C stops it")
-    webbrowser.open(url)
+    if opens_browser:
+        webbrowser.open(url)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

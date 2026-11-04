@@ -224,6 +224,13 @@ write `config.json` yourself:
 left out). The money format and currency follow from it; add `"locale": "en-IE"` or
 `"currency": "GBP"` to choose them yourself.
 
+**On your phone or another computer.** The dashboard only listens on `localhost` and
+refuses other host names. To reach it from elsewhere, run it on an always-on machine with
+`kasblik dashboard --no-browser` and put an HTTPS proxy in front that only your own devices
+can reach, such as `tailscale serve --bg 8770`. Then add the proxy's host name to
+`config.json`, for example `"dashboard_addresses": ["kasblik.example.ts.net"]`. The
+dashboard has no login of its own, so never make it reachable from the internet.
+
 ## Use
 
 ```sh

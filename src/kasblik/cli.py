@@ -28,7 +28,7 @@ USAGE = f"""Track spending on your bank accounts (PSD2 via Enable Banking) and T
                                   {', '.join(importer.name for importer in IMPORTERS)}
   kasblik forecast [MONTHS]       recurring payments and the expected balance per month, 6 months by default
   kasblik dashboard [PORT]        open the dashboard in the browser (http://localhost:8770, has a Sync button), Ctrl+C stops it;
-                                  syncs first when the last sync is more than 12 hours ago
+                                  syncs first when the last sync is more than 12 hours ago; --no-browser only serves it
   kasblik bank-codes              the payment types your banks send, without amounts or names, for a bank report
   kasblik --version               the installed version
 
@@ -57,7 +57,8 @@ The dashboard shades the likely range around it: where 8 in 10 outcomes land, fr
 Its past value uses Tiingo closing prices for US stocks and ECB EUR/USD rates (tiingo_api_key in the config).
 
 Config:   ~/.config/kasblik/config.json (country, two letters, set at setup or taken from your IBANs;
-          locale and currency follow from it unless you set "locale" or "currency" yourself)
+          locale and currency follow from it unless you set "locale" or "currency" yourself;
+          "dashboard_addresses": host names an HTTPS proxy such as tailscale serve reaches the dashboard on)
 Settings: ~/.config/kasblik/settings.json (what the forecast includes, toggle them in the dashboard)
 Budget:   ~/.config/kasblik/budget.json
 Database: ~/.local/share/kasblik/finance.db
@@ -105,7 +106,8 @@ def main():
         print(f"kasblik {version('kasblik')}")
         return
     wants_json = "--json" in arguments
-    arguments = [argument for argument in arguments if argument != "--json"]
+    opens_browser = "--no-browser" not in arguments
+    arguments = [argument for argument in arguments if argument not in ("--json", "--no-browser")]
     config = load_config()
     database = open_database()
     try:
@@ -140,9 +142,9 @@ def main():
             case ["mcp"]:
                 serve_mcp()
             case ["dashboard"]:
-                serve_dashboard(DASHBOARD_PORT)
+                serve_dashboard(DASHBOARD_PORT, opens_browser)
             case ["dashboard", port]:
-                serve_dashboard(int(port))
+                serve_dashboard(int(port), opens_browser)
             case ["bank-codes"]:
                 print(bank_codes_report(database))
             case _:
