@@ -11,6 +11,7 @@ class BudgetEditor extends HTMLElement {
   constructor() {
     super();
     this.#startMonth.type = "month";
+    this.#startMonth.placeholder = "YYYY-MM";
     this.#startMonth.addEventListener("change", () => this.#dispatchSave(this.#savedLines()));
   }
 

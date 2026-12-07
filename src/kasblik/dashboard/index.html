@@ -36,13 +36,15 @@
             <code id="setup-redirect-shown"></code>. Activate it by linking your own bank accounts there, and keep the
             private key file (<code>.pem</code>) it gives you.
           </p>
-          <form class="setup-form" id="setup-bank-access-form">
-            <label>Country you live in <select id="setup-home-country" required></select></label>
-            <label>Application ID <input type="text" id="setup-application-id" required /></label>
-            <label>Private key file <input type="file" id="setup-key-file" accept=".pem" required /></label>
-            <label>Redirect URL <input type="text" id="setup-redirect-url" required /></label>
-            <button type="submit" class="link primary">Save</button>
-            <span class="muted setup-status" aria-live="polite"></span>
+          <form class="setup-form form-grid" id="setup-bank-access-form">
+            <label class="field">Country you live in <select id="setup-home-country" required></select></label>
+            <label class="field">Application ID <input type="text" id="setup-application-id" required /></label>
+            <label class="field">Private key file <input type="file" id="setup-key-file" accept=".pem" required /></label>
+            <label class="field field-wide">Redirect URL <input type="text" id="setup-redirect-url" required /></label>
+            <div class="form-actions">
+              <span class="muted setup-status form-status" aria-live="polite"></span>
+              <button type="submit" class="link primary">Save</button>
+            </div>
           </form>
         </article>
 
@@ -53,20 +55,26 @@
             Copy that page's address (click the address bar, then Ctrl+C or Cmd+C), come back here and click
             "Paste address and connect". Repeat for each bank.
           </p>
-          <form class="setup-form" id="setup-login-form">
-            <label>Bank's country <select id="setup-country" required></select></label>
-            <label>Bank <select id="setup-bank" required></select></label>
-            <button type="submit" class="link primary">Get the login link</button>
-            <span class="muted setup-status" aria-live="polite"></span>
+          <form class="setup-form form-grid" id="setup-login-form">
+            <label class="field">Bank's country <select id="setup-country" required></select></label>
+            <label class="field">Bank <select id="setup-bank" required></select></label>
+            <div class="form-actions">
+              <span class="muted setup-status form-status" aria-live="polite"></span>
+              <button type="submit" class="link primary">Get the login link</button>
+            </div>
           </form>
           <p class="muted tested-banks"></p>
           <p id="setup-login-link" hidden></p>
-          <form class="setup-form" id="setup-finish-form" hidden>
-            <button type="button" class="link primary" id="setup-paste">Paste address and connect</button>
-            <span class="muted">or paste it yourself:</span>
-            <label class="setup-wide">Address you landed on <input type="text" id="setup-landed-url" placeholder="https://localhost:8000/callback?state=...&amp;code=..." required /></label>
-            <button type="submit" class="link primary">Connect</button>
-            <span class="muted setup-status" aria-live="polite"></span>
+          <form class="setup-form form-grid" id="setup-finish-form" hidden>
+            <div class="form-actions form-actions-start">
+              <button type="button" class="link primary" id="setup-paste">Paste address and connect</button>
+              <span class="muted">or paste it yourself:</span>
+            </div>
+            <label class="field field-wide">Address you landed on <input type="text" id="setup-landed-url" placeholder="https://localhost:8000/callback?state=...&amp;code=..." required /></label>
+            <div class="form-actions">
+              <span class="muted setup-status form-status" aria-live="polite"></span>
+              <button type="submit" class="link primary">Connect</button>
+            </div>
           </form>
           <ul class="muted" id="setup-connected"></ul>
         </article>
@@ -77,12 +85,14 @@
             A Trading 212 API key and secret with read permissions (Settings, API in the Trading 212 app) adds your portfolio.
             A free <a href="https://www.tiingo.com" target="_blank" rel="noopener">Tiingo</a> key adds its value history.
           </p>
-          <form class="setup-form keys-form" method="post">
-            <label>Trading 212 key <input type="password" name="trading212_api_key" autocomplete="off" /></label>
-            <label>Trading 212 secret <input type="password" name="trading212_api_secret" autocomplete="off" /></label>
-            <label>Tiingo key <input type="password" name="tiingo_api_key" autocomplete="off" /></label>
-            <button type="submit" class="link primary">Save</button>
-            <span class="muted setup-status" aria-live="polite"></span>
+          <form class="setup-form form-grid keys-form" method="post">
+            <label class="field">Trading 212 key <input type="password" name="trading212_api_key" autocomplete="off" /></label>
+            <label class="field">Trading 212 secret <input type="password" name="trading212_api_secret" autocomplete="off" /></label>
+            <label class="field">Tiingo key <input type="password" name="tiingo_api_key" autocomplete="off" /></label>
+            <div class="form-actions">
+              <span class="muted setup-status form-status" aria-live="polite"></span>
+              <button type="submit" class="link primary">Save</button>
+            </div>
           </form>
         </article>
 
@@ -236,16 +246,18 @@
         <h2 id="line-dialog-heading"></h2>
         <form method="dialog"><button type="submit" class="link">Close</button></form>
       </header>
-      <form class="line-edit" id="line-edit">
-        <label>Name <input type="text" id="line-name" required /></label>
-        <label>Per month <input type="text" id="line-amount" required /></label>
-        <label class="line-edit-match">Match words <input type="text" id="line-match" placeholder="words in name or description, comma separated" /></label>
-        <label title="Leave empty to use the budget's start">Starts <input type="month" id="line-from" /></label>
-        <label>Ends <input type="month" id="line-until" /></label>
-        <label title="Taken out of the card bill so it counts once"><input type="checkbox" id="line-by-card" /> Paid by credit card</label>
-        <button type="submit" class="link primary">Save</button>
-        <button type="button" class="link line-remove" id="line-remove">Remove line</button>
-        <span class="muted" id="line-edit-status" aria-live="polite"></span>
+      <form class="form-grid" id="line-edit">
+        <label class="field">Name <input type="text" id="line-name" required /></label>
+        <label class="field">Per month <input type="text" class="amount-input" id="line-amount" required /></label>
+        <label class="field">Starts <input type="month" id="line-from" placeholder="YYYY-MM" /><span class="field-hint">Empty: the budget's start month</span></label>
+        <label class="field">Ends <input type="month" id="line-until" placeholder="YYYY-MM" /><span class="field-hint">Optional</span></label>
+        <label class="field field-wide">Match words <input type="text" id="line-match" /><span class="field-hint">Words in the name or description of its payments, comma separated</span></label>
+        <label class="field-check" title="Taken out of the card bill so it counts once"><input type="checkbox" id="line-by-card" /> Paid by credit card</label>
+        <div class="form-actions">
+          <span class="muted form-status" id="line-edit-status" aria-live="polite"></span>
+          <button type="button" class="link line-remove" id="line-remove">Remove line</button>
+          <button type="submit" class="link primary">Save</button>
+        </div>
       </form>
       <div class="line-details" id="line-details">
         <div class="line-summary" id="line-summary"></div>
@@ -261,23 +273,19 @@
       <form method="dialog">
         <h2 id="repeat-dialog-heading">How often does this come back?</h2>
         <p class="muted" id="repeat-payment"></p>
-        <div class="repeat-fields">
-          <label>
-            Every
-            <input type="number" id="repeat-every" min="1" max="99" required />
+        <div class="form-grid">
+          <label class="field">Every <input type="number" id="repeat-every" min="1" max="99" required /></label>
+          <label class="field">
+            Unit
+            <select id="repeat-unit">
+              <option value="weeks">weeks</option>
+              <option value="months">months</option>
+              <option value="years">years</option>
+            </select>
           </label>
-          <select id="repeat-unit" aria-label="Unit">
-            <option value="weeks">weeks</option>
-            <option value="months">months</option>
-            <option value="years">years</option>
-          </select>
+          <label class="field field-wide">Ends on <input type="date" id="repeat-until" /><span class="field-hint">Optional. Leave empty if it keeps going.</span></label>
         </div>
-        <label class="repeat-until">
-          Ends on
-          <input type="date" id="repeat-until" />
-          <span class="muted">Optional. Leave empty if it keeps going.</span>
-        </label>
-        <div class="dialog-buttons">
+        <div class="form-actions">
           <button type="submit" class="link" value="one-off" formnovalidate>Make one-off</button>
           <button type="submit" class="link" value="cancel" formnovalidate>Cancel</button>
           <button type="submit" class="link primary" value="save">Save</button>
@@ -354,12 +362,14 @@
             Fill in only what you want to add or replace; empty fields keep the saved key.
           </p>
           <p class="muted" id="saved-keys"></p>
-          <form class="setup-form keys-form" method="post">
-            <label>Trading 212 key <input type="password" name="trading212_api_key" autocomplete="off" /></label>
-            <label>Trading 212 secret <input type="password" name="trading212_api_secret" autocomplete="off" /></label>
-            <label>Tiingo key <input type="password" name="tiingo_api_key" autocomplete="off" /></label>
-            <button type="submit" class="link primary">Save</button>
-            <span class="muted setup-status" aria-live="polite"></span>
+          <form class="setup-form form-grid keys-form" method="post">
+            <label class="field">Trading 212 key <input type="password" name="trading212_api_key" autocomplete="off" /></label>
+            <label class="field">Trading 212 secret <input type="password" name="trading212_api_secret" autocomplete="off" /></label>
+            <label class="field">Tiingo key <input type="password" name="tiingo_api_key" autocomplete="off" /></label>
+            <div class="form-actions">
+              <span class="muted setup-status form-status" aria-live="polite"></span>
+              <button type="submit" class="link primary">Save</button>
+            </div>
           </form>
         </section>
       </div>
@@ -375,20 +385,26 @@
         address (click the address bar, then Ctrl+C or Cmd+C), come back here and click "Paste address and connect". Your
         history and settings stay as they are.
       </p>
-      <form class="setup-form" id="reconnect-login-form">
-        <label>Bank's country <select id="reconnect-country" required></select></label>
-        <label>Bank <select id="reconnect-bank" required></select></label>
-        <button type="submit" class="link primary">Get the login link</button>
-        <span class="muted setup-status" aria-live="polite"></span>
+      <form class="setup-form form-grid" id="reconnect-login-form">
+        <label class="field">Bank's country <select id="reconnect-country" required></select></label>
+        <label class="field">Bank <select id="reconnect-bank" required></select></label>
+        <div class="form-actions">
+          <span class="muted setup-status form-status" aria-live="polite"></span>
+          <button type="submit" class="link primary">Get the login link</button>
+        </div>
       </form>
       <p class="muted tested-banks"></p>
       <p id="reconnect-link" hidden></p>
-      <form class="setup-form" id="reconnect-finish-form" hidden>
-        <button type="button" class="link primary" id="reconnect-paste">Paste address and connect</button>
-        <span class="muted">or paste it yourself:</span>
-        <label class="setup-wide">Address you landed on <input type="text" id="reconnect-landed-url" required /></label>
-        <button type="submit" class="link">Connect</button>
-        <span class="muted setup-status" aria-live="polite"></span>
+      <form class="setup-form form-grid" id="reconnect-finish-form" hidden>
+        <div class="form-actions form-actions-start">
+          <button type="button" class="link primary" id="reconnect-paste">Paste address and connect</button>
+          <span class="muted">or paste it yourself:</span>
+        </div>
+        <label class="field field-wide">Address you landed on <input type="text" id="reconnect-landed-url" required /></label>
+        <div class="form-actions">
+          <span class="muted setup-status form-status" aria-live="polite"></span>
+          <button type="submit" class="link">Connect</button>
+        </div>
       </form>
     </dialog>
 
@@ -398,7 +414,7 @@
         <p class="muted">This fetches new data from every connected source and recalculates the forecast:</p>
         <ul id="sync-sources"></ul>
         <p class="muted">Nothing is sent except these requests. Banks limit automatic fetches to about 4 a day per account, so there's no need to sync more than once or twice a day.</p>
-        <div class="dialog-buttons">
+        <div class="form-actions">
           <button type="submit" class="link" value="cancel">Cancel</button>
           <button type="submit" class="link primary" value="sync" id="sync-confirm">Sync</button>
         </div>

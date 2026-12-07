@@ -1218,7 +1218,7 @@ async function postSetup(step) {
 function setupStatus(form, text, isError = false) {
   const status = form.querySelector(".setup-status");
   status.textContent = text;
-  status.className = `setup-status ${isError ? "money-negative" : "muted"}`;
+  status.className = `setup-status form-status ${isError ? "money-negative" : "muted"}`;
 }
 
 function showSetupProgress(status) {
