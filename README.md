@@ -99,7 +99,7 @@ slider tries a different investment deposit per month and shows bank, investment
 worth after 1, 5 and 10 years, plus the lowest bank balance on the way. It's the forecast's
 math, not advice.
 
-![What-if slider, budget table and the forecast details blocks](docs/screenshots/what-if-budget-details.jpg)
+![What-if slider, budget lines and the forecast details blocks](docs/screenshots/what-if-budget-details.jpg)
 
 **Every budget line has a details view** with its budget, what the forecast uses, the
 averages, the amount per month over the last year and the transactions it matched. Its
