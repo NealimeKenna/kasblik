@@ -4,13 +4,13 @@
 
 [![Tests](https://github.com/NealimeKenna/kasblik/actions/workflows/tests.yml/badge.svg)](https://github.com/NealimeKenna/kasblik/actions/workflows/tests.yml)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
-[![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue)](LICENSE)
+[![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue)](https://github.com/NealimeKenna/kasblik/blob/main/LICENSE)
 
 A personal finance dashboard that runs on your own PC. It reads your bank accounts and your
 investments, shows where your money goes, and forecasts your balance and net worth months
 and years ahead.
 
-![Dashboard overview with net worth, monthly averages and charts](docs/screenshots/overview.jpg)
+![Dashboard overview with net worth, monthly averages and charts](https://raw.githubusercontent.com/NealimeKenna/kasblik/main/docs/screenshots/overview.jpg)
 
 *All screenshots show the made-up demo household from [`demo/make-demo-data`](#try-it-with-demo-data).*
 
@@ -38,7 +38,7 @@ and years ahead.
 | **Prices** | [Tiingo](https://www.tiingo.com) closing prices (US stocks), ECB exchange rates | For the history of your investment value |
 
 Is your bank, platform or CSV format missing or not working right? See
-[CONTRIBUTING.md](CONTRIBUTING.md) for how to report it without sharing your financial data.
+[CONTRIBUTING.md](https://github.com/NealimeKenna/kasblik/blob/main/CONTRIBUTING.md) for how to report it without sharing your financial data.
 
 ## Quick start
 
@@ -83,7 +83,7 @@ and six tiles with what a month looks like on average over the coming year: fixe
 fixed costs, one-off spending, what you keep, investment growth and dividends, each next to
 the same figure for the past 12 months. Hover or tab to a tile for its breakdown.
 
-![Fixed costs tile with its breakdown per budget line and payment](docs/screenshots/tile-breakdown.png)
+![Fixed costs tile with its breakdown per budget line and payment](https://raw.githubusercontent.com/NealimeKenna/kasblik/main/docs/screenshots/tile-breakdown.png)
 
 **Charts over any period.** Bank and total balance, money in and out, investment value
 against what you put in, and dividends, actual and forecast, by day, week or month. The
@@ -99,14 +99,14 @@ slider tries a different investment deposit per month and shows bank, investment
 worth after 1, 5 and 10 years, plus the lowest bank balance on the way. It's the forecast's
 math, not advice.
 
-![What-if slider, budget lines and the forecast details blocks](docs/screenshots/what-if-budget-details.jpg)
+![What-if slider, budget lines and the forecast details blocks](https://raw.githubusercontent.com/NealimeKenna/kasblik/main/docs/screenshots/what-if-budget-details.jpg)
 
 **Every budget line has a details view** with its budget, what the forecast uses, the
 averages, the amount per month over the last year and the transactions it matched. Its
 name, amount, match words, start and end month and "paid by credit card" are edited there,
 and the line can be removed. "Add line" opens the same view for a new line.
 
-![Details of the Groceries budget line with its monthly amounts and transactions](docs/screenshots/line-details.jpg)
+![Details of the Groceries budget line with its monthly amounts and transactions](https://raw.githubusercontent.com/NealimeKenna/kasblik/main/docs/screenshots/line-details.jpg)
 
 **Settings** (the cog at the top) has three tabs. *Display*: light, dark or follow the
 system, and which blocks to show, saved per browser so a phone can show fewer.
@@ -292,9 +292,9 @@ service, not even a private repository.
 An AI agent can install and run Kasblik for you and answer questions about your money: the
 command line gives JSON (`kasblik forecast --json`, `kasblik timeline ...`) and `kasblik mcp`
 runs an MCP server with the same data, plus syncing and budget changes after you agree.
-[docs/agents.md](docs/agents.md) explains the setup, what only you should do (bank logins,
+[docs/agents.md](https://github.com/NealimeKenna/kasblik/blob/main/docs/agents.md) explains the setup, what only you should do (bank logins,
 keys) and the privacy trade-off: what the agent reads goes to its AI provider. Agents that work
-on the code itself read [AGENTS.md](AGENTS.md).
+on the code itself read [AGENTS.md](https://github.com/NealimeKenna/kasblik/blob/main/AGENTS.md).
 
 ## Limitations
 
@@ -316,7 +316,7 @@ on the code itself read [AGENTS.md](AGENTS.md).
 ## Development
 
 Contributions are welcome, especially reports on how Kasblik works with your bank. See
-[CONTRIBUTING.md](CONTRIBUTING.md); security problems go privately, see [SECURITY.md](SECURITY.md).
+[CONTRIBUTING.md](https://github.com/NealimeKenna/kasblik/blob/main/CONTRIBUTING.md); security problems go privately, see [SECURITY.md](https://github.com/NealimeKenna/kasblik/blob/main/SECURITY.md).
 
 Tests run on the demo household and small made-up cases, never on your own data:
 
@@ -341,5 +341,5 @@ and wording to card, cash, direct debit or transfer.
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE). Free to use, change and share for noncommercial
+[PolyForm Noncommercial 1.0.0](https://github.com/NealimeKenna/kasblik/blob/main/LICENSE). Free to use, change and share for noncommercial
 purposes; it may not be sold.
