@@ -66,6 +66,7 @@ def build_forecast(database, months):
         "income": sum(row["money_in"] for row in coming) / GAIN_MONTHS,
         "fixed": sum(row["money_out"] - row["one_off"] for row in coming) / GAIN_MONTHS,
         "one_off": sum(row["one_off"] for row in coming) / GAIN_MONTHS,
+        "planned": sum(row["planned"] for row in coming) / GAIN_MONTHS,
         "kept": sum(row["net"] for row in coming) / GAIN_MONTHS,
         "investment_growth": (coming[-1]["investment_value"] - model["investment_now"] - coming_deposits) / GAIN_MONTHS,
         "investment_deposits": coming_deposits / GAIN_MONTHS,
@@ -147,11 +148,22 @@ def build_forecast(database, months):
                 "description": cash_flow["description"],
                 "cents": cash_flow["cents"],
                 "is_one_time": cash_flow["is_one_time"],
+                "planned": model["planned"][cash_flow["planned"]]["name"] if model["settings"]["planned"] and cash_flow["planned"] is not None else None,
             }
             for cash_flow in sorted(model["cash_flows"], key=lambda cash_flow: cash_flow["date"], reverse=True)
             if cash_flow["cents"] <= -LARGE_ONE_OFF
             and cash_flow["date"] >= month_start(today, -ONE_OFF_LEVEL_MONTHS)
             and is_one_off_spending(cash_flow, model["recurring_sources"])
+        ],
+        "planned": [
+            {
+                **{key: purchase[key] for key in ("index", "name", "cents", "month", "until", "match", "added", "is_paid", "matched", "remaining", "status")},
+                "payments": [
+                    {"date": cash_flow["date"].isoformat(), "party": cash_flow["party"], "description": cash_flow["description"], "cents": cash_flow["cents"]}
+                    for cash_flow in sorted(purchase["payments"], key=lambda cash_flow: cash_flow["date"])
+                ],
+            }
+            for purchase in model["planned"]
         ],
         "settings": model["settings"],
         "recent_one_offs": [

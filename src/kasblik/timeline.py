@@ -40,6 +40,7 @@ def build_timeline(database, model, start, end, granularity):
         forecast_in = sum(event["cents"] for event in forecast_flows if event["cents"] > 0)
         forecast_out = sum(event["cents"] for event in forecast_flows if event["cents"] < 0)
         forecast_one_off = sum(event["cents"] for event in forecast_flows if event["is_one_off"])
+        forecast_planned = sum(event["cents"] for event in forecast_flows if event["is_planned"])
         forecast_dividends = 0
         if has_forecast_days:
             future_events = [event for event in events if event["date"] < period_end]
@@ -55,7 +56,7 @@ def build_timeline(database, model, start, end, granularity):
             dividend_growth = (1 + model["investment_return"]["dividend_annual"]) ** (forecast_days / 365) - 1 if settings["trading212_growth"] else 0
             forecast_dividends = round(forecast_value * dividend_growth)
         if is_forecast:
-            money_in, money_out, one_off, dividends = forecast_in, forecast_out, forecast_one_off, forecast_dividends
+            money_in, money_out, one_off, planned, dividends = forecast_in, forecast_out, forecast_one_off, forecast_planned, forecast_dividends
             balance = model["balance_now"] + sum(event["cents"] for event in future_events)
             investment_value, investment_low, investment_high = forecast_value, forecast_low, forecast_high
             if not settings["likely_ranges"]:
@@ -69,6 +70,7 @@ def build_timeline(database, model, start, end, granularity):
             money_in = forecast_in + sum(cash_flow["cents"] for cash_flow in in_period if cash_flow["cents"] > 0)
             money_out = forecast_out + sum(cash_flow["cents"] for cash_flow in in_period if cash_flow["cents"] < 0)
             one_off = forecast_one_off + sum(cash_flow["cents"] for cash_flow in in_period if is_one_off_spending(cash_flow, model["recurring_sources"]))
+            planned = forecast_planned + sum(cash_flow["cents"] for cash_flow in in_period if settings["planned"] and cash_flow["planned"] is not None)
             has_bank_data = last_day.isoformat() >= first_bank_day
             balance = model["balance_now"] - sum(cents for booking_date, cents in model["bank_rows"] if booking_date >= period_end.isoformat()) if has_bank_data else None
             investment_value = model["investment_now"] if period_end > today else past_values[last_day.isoformat()]
@@ -85,6 +87,7 @@ def build_timeline(database, model, start, end, granularity):
                 "money_out": money_out,
                 "net": money_in + money_out,
                 "one_off": one_off,
+                "planned": planned,
                 "balance": balance,
                 "investment_value": investment_value,
                 "investment_low": investment_low,

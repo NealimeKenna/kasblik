@@ -285,6 +285,15 @@ budget-editor {
   color: var(--money-negative);
 }
 
+.badge.badge-warning {
+  border-color: var(--status-warning);
+  color: var(--status-warning);
+}
+
+.budget-badges .link {
+  font-size: 12px;
+}
+
 .settings-button {
   width: 32px;
   height: 32px;
@@ -752,6 +761,7 @@ input[type="checkbox"] {
 #sync-dialog::backdrop,
 #repeat-dialog::backdrop,
 #line-dialog::backdrop,
+#planned-dialog::backdrop,
 #settings-dialog::backdrop,
 #reconnect-dialog::backdrop {
   background: rgba(0, 0, 0, 0.5);
@@ -792,13 +802,15 @@ input[type="checkbox"] {
   margin-bottom: var(--space-4);
 }
 
-#line-dialog {
+#line-dialog,
+#planned-dialog {
   width: min(960px, 92vw);
   max-height: 88vh;
   color: var(--text-primary);
 }
 
-#line-dialog[open] {
+#line-dialog[open],
+#planned-dialog[open] {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);

@@ -20,6 +20,7 @@ from kasblik.config import (
     save_budget,
     save_config,
     save_marked,
+    save_planned,
     save_repeating,
     save_settings,
     write_private,
@@ -212,6 +213,8 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
             self.store_budget()
         elif self.path == "/api/settings":
             self.store_settings()
+        elif self.path == "/api/planned":
+            self.store_planned()
         elif self.path == "/api/one-time":
             self.store_one_time()
         elif self.path == "/api/repeating":
@@ -275,6 +278,14 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
             save_settings(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
         except (KeyError, TypeError, ValueError) as error:
             self.send_error(400, f"Settings not saved: {error}")
+            return
+        self.send_dashboard()
+
+    def store_planned(self):
+        try:
+            save_planned(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+        except (KeyError, TypeError, ValueError) as error:
+            self.send_error(400, f"Planned purchases not saved: {error}")
             return
         self.send_dashboard()
 

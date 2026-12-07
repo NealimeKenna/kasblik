@@ -8,7 +8,7 @@ from kasblik import config
 
 @pytest.fixture(autouse=True)
 def config_files(tmp_path, monkeypatch):
-    for name in ("BUDGET", "SETTINGS", "REPEATING"):
+    for name in ("BUDGET", "SETTINGS", "REPEATING", "PLANNED"):
         monkeypatch.setattr(config, name, str(tmp_path / f"{name.lower()}.json"))
     return tmp_path
 
@@ -38,6 +38,26 @@ def test_settings_keep_defaults_and_refuse_unknown_names():
     assert config.load_settings() == {**config.DEFAULT_SETTINGS, "budget": False}
     with pytest.raises(ValueError, match="unknown setting"):
         config.save_settings({"budgett": True})
+
+
+def test_planned_purchases_are_cleaned_up_when_saved(config_files):
+    config.save_planned([{"name": " Kitchen ", "cents": "-1200000", "month": "2027-03", "until": "", "match": [" Keukenzaak", ""], "added": "2026-12-07"}])
+    assert json.loads((config_files / "planned.json").read_text()) == [
+        {"name": "Kitchen", "cents": -1200000, "month": "2027-03", "until": None, "match": ["keukenzaak"], "added": "2026-12-07", "is_paid": False}
+    ]
+
+
+@pytest.mark.parametrize("purchase", [
+    {"name": "", "cents": -100, "month": "2027-03"},
+    {"name": "Floor", "cents": 0, "month": "2027-03"},
+    {"name": "Floor", "cents": -100, "month": "2027-13"},
+    {"name": "Floor", "cents": -100},
+    {"name": "Floor", "cents": -100, "month": "2027-05", "until": "2027-03"},
+    {"name": "Floor", "cents": -100, "month": "2027-05", "added": "yesterday"},
+])
+def test_bad_planned_purchase_is_refused(purchase):
+    with pytest.raises((KeyError, ValueError)):
+        config.save_planned([purchase])
 
 
 def test_repeating_payment_saved_and_removed():

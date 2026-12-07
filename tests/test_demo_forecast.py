@@ -3,7 +3,7 @@ from datetime import date, timedelta
 import pytest
 
 from kasblik.cash_flows import TRADING212_DEPOSIT
-from kasblik.config import load_budget
+from kasblik.config import DEFAULT_SETTINGS, load_budget
 from kasblik.dates import month_start
 from kasblik.events import forecast_events
 from kasblik.forecast import WHAT_IF_YEARS, budget_line_details, build_forecast, what_if
@@ -130,3 +130,80 @@ def test_budget_lines_with_their_own_start_month(demo, monkeypatch):
     assert {cents for _, cents in childcare} == {-60000}
     rent_months = [month_start(event["date"]) for event in events if event["label"] == "Rent"]
     assert rent_months == [month_start(today, offset) for offset in range(1, 7)]
+
+
+def planned_purchase(name, cents, month, until=None, match=(), added="2020-01-01", is_paid=False):
+    return {"name": name, "cents": cents, "month": f"{month:%Y-%m}", "until": until and f"{until:%Y-%m}", "match": list(match), "added": added, "is_paid": is_paid}
+
+
+def planned_events(demo, monkeypatch, purchases, today, months=8):
+    monkeypatch.setattr("kasblik.model.load_planned", lambda: purchases)
+    model = build_model(demo, today)
+    events = forecast_events(model, month_start(today, months) - timedelta(days=1))
+    return model, [(event["label"], event["date"], event["cents"]) for event in events if event["is_planned"]]
+
+
+def test_planned_purchase_spread_evenly_over_its_months(demo, monkeypatch):
+    today = date.today()
+    kitchen = planned_purchase("Kitchen", -100000, month_start(today, 2), until=month_start(today, 4))
+    floor = planned_purchase("Floor", -250000, month_start(today, 5))
+    _, events = planned_events(demo, monkeypatch, [kitchen, floor], today)
+    assert events == [
+        ("Kitchen", month_start(today, 2), -33333),
+        ("Kitchen", month_start(today, 3), -33334),
+        ("Kitchen", month_start(today, 4), -33333),
+        ("Floor", month_start(today, 5), -250000),
+    ]
+
+
+def test_matched_payments_count_against_the_purchase_and_leave_the_allowance(demo, monkeypatch):
+    today = date.today()
+    monkeypatch.setattr("kasblik.model.load_planned", lambda: [])
+    without = build_model(demo, today)
+    garage = [cash_flow for cash_flow in without["cash_flows"] if cash_flow["party"] == "Garage Demo"]
+    assert garage
+    repair = planned_purchase("Car repair", -5_000_000, month_start(today, 1), match=["garage demo"])
+    model, events = planned_events(demo, monkeypatch, [repair], today)
+    [purchase] = model["planned"]
+    matched = sum(cash_flow["cents"] for cash_flow in garage)
+    assert (purchase["matched"], purchase["remaining"], purchase["status"]) == (matched, -5_000_000 - matched, "planned")
+    assert events == [("Car repair", month_start(today, 1), -5_000_000 - matched)]
+    assert all(cash_flow["is_one_time"] and cash_flow["line"] is None for cash_flow in model["cash_flows"] if cash_flow["party"] == "Garage Demo")
+    assert model["one_off_season"]["monthly"] > without["one_off_season"]["monthly"]
+
+
+def test_payments_before_a_purchase_was_added_do_not_count(demo, monkeypatch):
+    today = date.today()
+    repair = planned_purchase("Car repair", -500000, month_start(today, 1), match=["garage demo"], added=today.isoformat())
+    model, events = planned_events(demo, monkeypatch, [repair], today)
+    assert (model["planned"][0]["matched"], events) == (0, [("Car repair", month_start(today, 1), -500000)])
+
+
+def test_unmatched_purchase_past_its_month_stays_in_the_forecast_until_marked_paid(demo, monkeypatch):
+    today = date.today()
+    sofa = planned_purchase("Sofa", -150000, month_start(today, -2))
+    model, events = planned_events(demo, monkeypatch, [sofa], today)
+    assert (model["planned"][0]["status"], events) == ("not matched yet", [("Sofa", today + timedelta(days=1), -150000)])
+    model, events = planned_events(demo, monkeypatch, [{**sofa, "is_paid": True}], today)
+    assert (model["planned"][0]["status"], events) == ("paid", [])
+
+
+def test_planned_purchases_lower_the_forecast_balance(demo, monkeypatch):
+    today = date.today()
+    start, end = month_start(today, 1), month_start(today, 4) - timedelta(days=1)
+    monkeypatch.setattr("kasblik.model.load_planned", lambda: [])
+    without = build_timeline(demo, build_model(demo, today), start, end, "month")
+    monkeypatch.setattr("kasblik.model.load_planned", lambda: [planned_purchase("Kitchen", -900000, month_start(today, 2))])
+    rows = build_timeline(demo, build_model(demo, today), start, end, "month")
+    assert [row["balance"] - old["balance"] for row, old in zip(rows, without)] == [0, -900000, -900000]
+    assert [row["planned"] for row in rows] == [0, -900000, 0]
+    assert [row["one_off"] - old["one_off"] for row, old in zip(rows, without)] == [0, -900000, 0]
+
+
+def test_planned_purchases_switched_off_stay_listed_but_leave_the_forecast(demo, monkeypatch):
+    today = date.today()
+    monkeypatch.setattr("kasblik.model.load_settings", lambda: {**DEFAULT_SETTINGS, "planned": False})
+    repair = planned_purchase("Car repair", -5_000_000, month_start(today, 1), match=["garage demo"])
+    model, events = planned_events(demo, monkeypatch, [repair], today)
+    assert ([purchase["name"] for purchase in model["planned"]], events) == (["Car repair"], [])
+    assert not any(cash_flow["is_one_time"] for cash_flow in model["cash_flows"] if cash_flow["party"] == "Garage Demo")

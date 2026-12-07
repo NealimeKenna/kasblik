@@ -4,6 +4,7 @@ import "./components/data-table.js";
 import "./components/line-chart.js";
 import "./components/bar-chart.js";
 import "./components/budget-editor.js";
+import { periodLabel } from "./components/planned-purchases.js";
 import "./components/range-filter.js";
 import { forget, loadStored, store } from "./lib/stored.js";
 import {
@@ -201,11 +202,12 @@ function showSummary(forecast, accounts, lastSynced) {
   });
 
   const oneOffs = forecast.average_gain;
+  const plannedNote = oneOffs.planned ? `, ${formatWholeMoney(oneOffs.planned)} of it planned` : "";
   setTile("tile-variable", {
     label: `One-off spending per month, next ${oneOffs.months} months`,
     value: formatWholeMoney(oneOffs.one_off),
     "value-tone": moneyTone(oneOffs.one_off),
-    note: `After money back. Last ${oneOffs.months} months: ${formatWholeMoney(oneOffs.past_one_off)} per month`,
+    note: `After money back${plannedNote}. Last ${oneOffs.months} months: ${formatWholeMoney(oneOffs.past_one_off)} per month`,
     tone: oneOffs.one_off >= oneOffs.past_one_off ? "good" : "bad",
   });
 
@@ -233,6 +235,7 @@ function showBreakdowns(forecast) {
   document.getElementById("tile-variable").breakdown = [
     ...forecast.average_gain.one_off_months.map((part) => moneyRow(formatMonth(part.month), part.cents)),
     moneyRow(`Average per month`, forecast.average_gain.one_off, true),
+    ...(forecast.average_gain.planned ? [moneyRow("Of which planned purchases", forecast.average_gain.planned)] : []),
     moneyRow(`Based on last ${season.level_months / 12} years, after money back`, season.monthly),
     ...(oneTime.length ? [{ label: "Left out as one-time", value: `${oneTime.length} purchases` }] : []),
   ];
@@ -425,6 +428,13 @@ function budgetDetail(budget) {
   return `${general}${own}. Off: matched spending counts as one-offs`;
 }
 
+function plannedDetail(planned) {
+  const counted = planned.filter((purchase) => purchase.remaining);
+  return planned.length
+    ? `${counted.length} of ${planned.length} still counted, ${formatWholeMoney(sum(counted.map((purchase) => purchase.remaining)))} in total. Off: left out of the forecast`
+    : "None added";
+}
+
 function showSettings(forecast) {
   const { settings, budget, recurring, one_off_season: season, investments } = forecast;
   const varyingBills = recurring.filter((payment) => payment.period.endsWith("varies"));
@@ -447,6 +457,11 @@ function showSettings(forecast) {
       name: "one_offs",
       label: "Seasonal one-off allowance",
       detail: `${formatWholeMoney(-season.monthly)} per month on average after money back, most in ${busiestMonths(season.factors)}`,
+    },
+    {
+      name: "planned",
+      label: "Planned purchases",
+      detail: plannedDetail(forecast.planned),
     },
     {
       name: "extra_pay",
@@ -510,6 +525,7 @@ function showLargeOneOffs(forecast) {
           const toggle = document.createElement("input");
           toggle.type = "checkbox";
           toggle.checked = purchase.is_one_time;
+          toggle.disabled = purchase.planned !== null;
           toggle.value = purchase.id;
           const text = document.createElement("span");
           const title = document.createElement("span");
@@ -518,7 +534,8 @@ function showLargeOneOffs(forecast) {
           title.append(amount, ` ${purchase.party}`);
           const detail = document.createElement("span");
           detail.className = "muted";
-          detail.textContent = `${formatDate(purchase.date)}, ${purchase.is_one_time ? "one-time, left out" : "counted in the average"}`;
+          const choice = purchase.planned !== null ? `planned purchase ${purchase.planned}, left out` : purchase.is_one_time ? "one-time, left out" : "counted in the average";
+          detail.textContent = `${formatDate(purchase.date)}, ${choice}`;
           text.append(title, detail);
           row.append(toggle, text);
           return row;
@@ -643,6 +660,8 @@ function showDashboard({ forecast, region, accounts, last_synced: lastSynced, tr
   syncSources = { accounts, lastSynced };
   showConsentWarning(accounts);
   showBudget(forecast);
+  plannedList = forecast.planned;
+  plannedPurchases.purchases = forecast.planned;
   showSettings(forecast);
   showLargeOneOffs(forecast);
   showNewPayments(forecast);
@@ -735,6 +754,7 @@ const BLOCKS = [
   { id: "dividends-card", label: "Trading 212 dividends", investmentsOnly: true },
   { id: "what-if-card", label: "What if: Trading 212 deposit per month", investmentsOnly: true },
   { id: "budget-card", label: "Budget" },
+  { id: "planned-card", label: "Planned purchases" },
   { id: "forecast-details", label: "Forecast details", detail: "Payments and one-offs" },
 ];
 
@@ -1195,6 +1215,116 @@ budgetEditor.addEventListener("budget-save", async (event) => {
   } catch (error) {
     budgetEditor.status = `Not saved: ${error.message}`;
     lineEditStatus.textContent = `Not saved: ${error.message}`;
+  }
+});
+
+const plannedPurchases = document.getElementById("planned-purchases");
+const plannedDialog = document.getElementById("planned-dialog");
+const plannedEditStatus = document.getElementById("planned-edit-status");
+const plannedRemove = document.getElementById("planned-remove");
+let plannedIndex = null;
+let plannedList = [];
+
+function openPlannedDialog(purchase) {
+  plannedIndex = purchase?.index ?? null;
+  plannedEditStatus.textContent = "";
+  plannedRemove.textContent = "Remove purchase";
+  plannedRemove.hidden = true;
+  document.getElementById("planned-details").hidden = true;
+  document.getElementById("planned-dialog-heading").textContent = "New planned purchase";
+  document.getElementById("planned-edit").reset();
+  if (purchase) {
+    showPlannedPurchase(purchase);
+  }
+  if (!plannedDialog.open) {
+    plannedDialog.showModal();
+  }
+}
+
+function showPlannedPurchase(purchase) {
+  plannedRemove.hidden = false;
+  document.getElementById("planned-details").hidden = false;
+  document.getElementById("planned-dialog-heading").textContent = purchase.name;
+  document.getElementById("planned-name").value = purchase.name;
+  document.getElementById("planned-amount").value = purchase.cents > 0 ? `+${formatPlainMoney(purchase.cents)}` : formatPlainMoney(-purchase.cents);
+  document.getElementById("planned-match").value = purchase.match.join(", ");
+  document.getElementById("planned-month").value = purchase.month;
+  document.getElementById("planned-until").value = purchase.until ?? "";
+  document.getElementById("planned-paid").checked = purchase.is_paid;
+  const stats = [
+    ["Amount", purchase.cents],
+    ["Paid so far", purchase.matched],
+    ["Forecast still counts", purchase.remaining],
+  ];
+  document.getElementById("planned-summary").replaceChildren(
+    ...stats.map(([label, cents]) => {
+      const stat = document.createElement("div");
+      const value = Object.assign(document.createElement("div"), { className: `line-stat-value ${moneyTone(cents)}`, textContent: formatMoney(cents) });
+      stat.append(Object.assign(document.createElement("div"), { className: "muted", textContent: label }), value);
+      return stat;
+    }),
+  );
+  document.getElementById("planned-payments-note").textContent =
+    `${periodLabel(purchase)}. ${purchase.payments.length} matched ${purchase.payments.length === 1 ? "payment" : "payments"} since ${formatDate(purchase.added)}. Match words: ${purchase.match.join(", ") || "none, mark it paid yourself"}`;
+  document.getElementById("planned-payments").table = {
+    columns: [
+      { key: "date", label: "Date", format: formatDate, noWrap: true },
+      { key: "party", label: "Counterparty" },
+      { key: "description", label: "Description" },
+      { key: "cents", label: "Amount", align: "end", signed: true, format: formatMoney },
+    ],
+    rows: purchase.payments,
+  };
+}
+
+document.getElementById("planned-edit").addEventListener("submit", (event) => {
+  event.preventDefault();
+  try {
+    const fields = {
+      name: document.getElementById("planned-name").value,
+      amount: document.getElementById("planned-amount").value,
+      match: document.getElementById("planned-match").value,
+      month: document.getElementById("planned-month").value,
+      until: document.getElementById("planned-until").value,
+      isPaid: document.getElementById("planned-paid").checked,
+    };
+    if (plannedIndex === null) {
+      plannedIndex = plannedPurchases.addPurchase(fields);
+    } else {
+      plannedPurchases.updatePurchase(plannedIndex, fields);
+    }
+    plannedEditStatus.textContent = "Saving...";
+  } catch (error) {
+    plannedEditStatus.textContent = `Not saved: ${error.message}`;
+  }
+});
+
+plannedRemove.addEventListener("click", () => {
+  if (plannedRemove.textContent === "Remove purchase") {
+    plannedRemove.textContent = "Click again to remove";
+    return;
+  }
+  plannedPurchases.removePurchase(plannedIndex);
+  plannedDialog.close();
+});
+
+plannedPurchases.addEventListener("planned-add", () => openPlannedDialog(null));
+plannedPurchases.addEventListener("planned-edit", (event) => openPlannedDialog(plannedList[event.detail.index]));
+plannedPurchases.addEventListener("planned-save", async (event) => {
+  try {
+    const data = await fetchDashboard(
+      new Request("api/planned", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(event.detail) }),
+    );
+    showDashboard(data);
+    await loadTimeline(rangeFilter.value);
+    plannedPurchases.status = "Saved";
+    if (plannedDialog.open) {
+      showPlannedPurchase(plannedList[plannedIndex]);
+      plannedEditStatus.textContent = "Saved";
+    }
+  } catch (error) {
+    plannedPurchases.status = `Not saved: ${error.message}`;
+    plannedEditStatus.textContent = `Not saved: ${error.message}`;
   }
 });
 

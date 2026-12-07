@@ -10,12 +10,14 @@ BUDGET = os.path.join(CONFIG_DIR, "budget.json")
 SETTINGS = os.path.join(CONFIG_DIR, "settings.json")
 ONE_TIME = os.path.join(CONFIG_DIR, "one_time.json")
 REPEATING = os.path.join(CONFIG_DIR, "repeating.json")
+PLANNED = os.path.join(CONFIG_DIR, "planned.json")
 DATABASE = os.path.join(HOME_OVERRIDE, "data", "finance.db") if HOME_OVERRIDE else os.path.expanduser("~/.local/share/kasblik/finance.db")
 LAST_SYNC = os.path.join(os.path.dirname(DATABASE), "last_sync")
 DEFAULT_SETTINGS = {
     "budget": True,
     "varying_bills": True,
     "one_offs": True,
+    "planned": True,
     "extra_pay": True,
     "trading212_deposits": True,
     "trading212_growth": True,
@@ -82,6 +84,39 @@ def save_budget(budget):
     with open(os.open(temporary_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as file:
         json.dump({"start_month": budget["start_month"], "lines": lines}, file, indent=2, ensure_ascii=False)
     os.replace(temporary_path, BUDGET)
+
+
+def load_planned():
+    try:
+        with open(PLANNED, encoding="utf-8") as file:
+            return json.load(file)
+    except FileNotFoundError:
+        return []
+
+
+def save_planned(purchases):
+    cleaned = [
+        {
+            "name": str(purchase["name"]).strip(),
+            "cents": int(purchase["cents"]),
+            "month": purchase["month"],
+            "until": purchase.get("until") or None,
+            "match": [str(word).strip().lower() for word in purchase.get("match", []) if str(word).strip()],
+            "added": purchase.get("added") or date.today().isoformat(),
+            "is_paid": bool(purchase.get("is_paid")),
+        }
+        for purchase in purchases
+    ]
+    for purchase in cleaned:
+        if not purchase["name"] or not purchase["cents"]:
+            raise ValueError("every planned purchase needs a name and an amount")
+        date.fromisoformat(purchase["month"] + "-01")
+        if purchase["until"]:
+            date.fromisoformat(purchase["until"] + "-01")
+        date.fromisoformat(purchase["added"])
+        if purchase["until"] and purchase["month"] > purchase["until"]:
+            raise ValueError(f"{purchase['name']} is spread until before its first month")
+    write_private(PLANNED, json.dumps(cleaned, indent=2, ensure_ascii=False))
 
 
 def load_settings():

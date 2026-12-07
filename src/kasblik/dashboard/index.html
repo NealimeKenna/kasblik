@@ -170,6 +170,10 @@
         <budget-editor id="budget-editor"></budget-editor>
       </chart-card>
 
+      <chart-card id="planned-card" heading="Planned purchases" subtitle="Large one-offs you know are coming, like a renovation. Enter only what you pay from your own accounts. Payments matching the words, from the day you add one, count against it and stay out of the one-off allowance.">
+        <planned-purchases id="planned-purchases"></planned-purchases>
+      </chart-card>
+
       <section class="detail-section" id="forecast-details" aria-labelledby="details-heading">
         <h2 class="section-heading" id="details-heading">Forecast details</h2>
         <div class="detail-row">
@@ -265,6 +269,33 @@
         <p class="muted" id="line-transactions-note"></p>
         <div class="line-transactions">
           <data-table id="line-transactions"></data-table>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="planned-dialog" class="card" aria-labelledby="planned-dialog-heading">
+      <header class="line-dialog-header">
+        <h2 id="planned-dialog-heading"></h2>
+        <form method="dialog"><button type="submit" class="link">Close</button></form>
+      </header>
+      <form class="form-grid" id="planned-edit">
+        <label class="field">Name <input type="text" id="planned-name" required /></label>
+        <label class="field">Amount <input type="text" class="amount-input" id="planned-amount" required /><span class="field-hint">Start with + for money coming in</span></label>
+        <label class="field">Month <input type="month" id="planned-month" placeholder="YYYY-MM" required /></label>
+        <label class="field">Spread until <input type="month" id="planned-until" placeholder="YYYY-MM" /><span class="field-hint">Optional, spread evenly up to here</span></label>
+        <label class="field field-wide">Match words <input type="text" id="planned-match" /><span class="field-hint">Words in the name or description of its payments, comma separated</span></label>
+        <label class="field-check" title="Leaves it out of the forecast"><input type="checkbox" id="planned-paid" /> Paid</label>
+        <div class="form-actions">
+          <span class="muted form-status" id="planned-edit-status" aria-live="polite"></span>
+          <button type="button" class="link line-remove" id="planned-remove">Remove purchase</button>
+          <button type="submit" class="link primary">Save</button>
+        </div>
+      </form>
+      <div class="line-details" id="planned-details">
+        <div class="line-summary" id="planned-summary"></div>
+        <p class="muted" id="planned-payments-note"></p>
+        <div class="line-transactions">
+          <data-table id="planned-payments"></data-table>
         </div>
       </div>
     </dialog>

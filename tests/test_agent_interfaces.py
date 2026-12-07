@@ -68,6 +68,16 @@ def test_mcp_update_budget_validates_and_saves(demo, tmp_path, monkeypatch):
     assert (budget["start_month"], [(line["name"], line["from"]) for line in budget["lines"]]) == ("2026-12", [("Childcare", "2027-03")])
 
 
+def test_mcp_update_planned_validates_and_saves(demo, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "PLANNED", str(tmp_path / "planned.json"))
+    kitchen = {"name": "Kitchen", "cents": -1200000, "month": "2099-03", "until": "2099-05", "match": ["keukenzaak"]}
+    refused = call_tool("update_planned", {"planned": [{**kitchen, "until": "2099-01"}]})
+    saved = call_tool("update_planned", {"planned": [kitchen]})
+    assert refused["isError"] is True
+    [purchase] = json.loads(saved["content"][0]["text"])["planned"]
+    assert (purchase["name"], purchase["remaining"], purchase["status"]) == ("Kitchen", -1200000, "planned")
+
+
 @pytest.mark.parametrize("arguments", [{"monthly_deposit": -1}, {}])
 def test_mcp_tool_errors_are_reported_not_raised(demo, arguments):
     assert call_tool("try_monthly_deposit", arguments)["isError"] is True

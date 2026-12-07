@@ -49,6 +49,10 @@ Budget (edit it in the dashboard): from its start month (its own, or the budget'
 payments recur, then at the actual amount. A line with an end month stops after it, recurring payments matched to it too.
 Extra pay (holiday pay, 13th month): every month in which past salary payers paid at least 20% extra (median
 over the years), at that share of the salary. In the Netherlands 8% of a year's salary in May until the history has a May.
+Planned purchases (add them in the dashboard): large one-offs you know are coming, in their month or spread evenly
+up to an end month. Payments matching their words (from the day you add one) count against them and stay out of the
+one-off allowance. If the last month passes with money not matched, it stays in the forecast for tomorrow until you
+mark it paid or move it.
 Everything else is a one-off: forecast as your last 3 years of one-off spending minus money back per month (payments
 with the joint account's other holder and purchases ticked as one-time left out), spread over the calendar
 months like in past years (the median share per month, so one big purchase doesn't set the pattern).
@@ -61,6 +65,7 @@ Config:   ~/.config/kasblik/config.json (country, two letters, set at setup or t
           "dashboard_addresses": host names an HTTPS proxy such as tailscale serve reaches the dashboard on)
 Settings: ~/.config/kasblik/settings.json (what the forecast includes, toggle them in the dashboard)
 Budget:   ~/.config/kasblik/budget.json
+Planned:  ~/.config/kasblik/planned.json
 Database: ~/.local/share/kasblik/finance.db
 Set KASBLIK_HOME to keep config and data in another folder instead (its config/ and data/), for
 example the demo: demo/make-demo-data, then KASBLIK_HOME=demo/home ./kasblik dashboard 8771"""
@@ -82,6 +87,11 @@ def print_forecast(forecast):
         print(f"  {payment['party'][:34]:<34} {payment['period']:<9} {payment['cents'] / 100:>10.2f}  last {payment['last_date']}")
     if forecast["budget"]["start_month"]:
         print(f"\nBudget from {forecast['budget']['start_month']}")
+    if forecast["planned"]:
+        print("\nPlanned purchases\n")
+    for purchase in forecast["planned"]:
+        period = f"{purchase['month']} to {purchase['until']}" if purchase["until"] else purchase["month"]
+        print(f"  {purchase['name'][:34]:<34} {period:<18} {purchase['cents'] / 100:>10.2f}  still {purchase['remaining'] / 100:.2f}, {purchase['status']}")
     print(
         f"\nOne-off spending: {forecast['one_off_spending_average'] / 100:.2f} per month over the last {HISTORY_MONTHS} months, "
         f"forecast at {forecast['one_off_season']['monthly'] / 100:.2f} (last {ONE_OFF_LEVEL_MONTHS} months) shaped by "

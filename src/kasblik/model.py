@@ -2,7 +2,7 @@ import re
 from datetime import date
 
 from kasblik.cash_flows import TRADING212_DEPOSIT, load_card_flows, load_cash_flows
-from kasblik.config import ONE_TIME, load_budget, load_config, load_marked, load_repeating, load_settings
+from kasblik.config import ONE_TIME, load_budget, load_config, load_marked, load_planned, load_repeating, load_settings
 from kasblik.dates import month_start
 from kasblik.extra_pay import extra_pay
 from kasblik.investments.returns import past_annual_return
@@ -43,10 +43,23 @@ def build_model(database, today, monthly_deposit=None):
     household = household_keys(database)
     one_time = load_marked(ONE_TIME)
     repeating = load_repeating()
+    planned = load_planned()
     for cash_flow in cash_flows:
-        cash_flow["line"] = matching_line(cash_flow, lines) if settings["budget"] else None
+        text = f"{cash_flow['party']} {cash_flow['description']}".lower()
+        cash_flow["planned"] = next(
+            (
+                index
+                for index, purchase in enumerate(planned)
+                if (purchase["cents"] < 0) == (cash_flow["cents"] < 0)
+                and cash_flow["date"] >= date.fromisoformat(purchase["added"])
+                and any(word in text for word in purchase["match"])
+            ),
+            None,
+        )
+        is_planned = settings["planned"] and cash_flow["planned"] is not None
+        cash_flow["line"] = matching_line(cash_flow, lines) if settings["budget"] and not is_planned else None
         cash_flow["is_household"] = any(name_key(cash_flow["party"]).startswith(key) for key in household)
-        cash_flow["is_one_time"] = cash_flow["id"] in one_time
+        cash_flow["is_one_time"] = cash_flow["id"] in one_time or is_planned
         cash_flow["repeat"] = repeating.get(cash_flow["id"])
     recurring = find_recurring(cash_flows, today, settings["varying_bills"])
     for cash_flow in cash_flows:
@@ -109,6 +122,23 @@ def build_model(database, today, monthly_deposit=None):
         if is_card_line and month_start(today) <= cash_flow["date"] <= today:
             line_spent[cash_flow["line"]] += cash_flow["cents"]
 
+    planned_purchases = []
+    for index, purchase in enumerate(planned):
+        payments = [cash_flow for cash_flow in cash_flows if cash_flow["planned"] == index]
+        matched = sum(cash_flow["cents"] for cash_flow in payments)
+        left = purchase["cents"] - matched
+        remaining = 0 if purchase["is_paid"] or left * purchase["cents"] <= 0 else left
+        last_month = date.fromisoformat((purchase["until"] or purchase["month"]) + "-01")
+        if purchase["is_paid"]:
+            status = "paid"
+        elif not remaining:
+            status = "matched"
+        elif last_month < month_start(today):
+            status = "not matched yet"
+        else:
+            status = "planned"
+        planned_purchases.append({**purchase, "index": index, "matched": matched, "remaining": remaining, "status": status, "payments": payments})
+
     latest_balances = (
         "SELECT a.source, b.amount_cents FROM balances b JOIN accounts a ON a.id = b.account_id "
         "WHERE b.date = (SELECT MAX(date) FROM balances WHERE account_id = b.account_id)"
@@ -129,6 +159,7 @@ def build_model(database, today, monthly_deposit=None):
         "recurring": recurring,
         "recurring_sources": recurring_sources,
         "one_off_season": one_off_season(cash_flows, recurring_sources, today),
+        "planned": planned_purchases,
         "extra_pay": extra_pay(cash_flows, active, recurring, country_of(load_config(), database)),
         "active": active,
         "line_actual": line_actual,

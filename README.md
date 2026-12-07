@@ -108,6 +108,14 @@ and the line can be removed. "Add line" opens the same view for a new line.
 
 ![Details of the Groceries budget line with its monthly amounts and transactions](https://raw.githubusercontent.com/NealimeKenna/kasblik/main/docs/screenshots/line-details.jpg)
 
+**Planned purchases** are large one-offs you know are coming, like a renovation or a new car:
+a name, an amount, a month, optionally spread evenly up to an end month, and match words.
+Enter only what leaves your own accounts. Payments matching the words, from the day you add
+one, count against it ("paid so far", "still to come") and stay out of the one-off allowance.
+When its last month has passed and part isn't matched yet, the rest stays in the forecast for
+tomorrow and the purchase asks you to mark it paid or move it. An amount starting with + is
+money coming in, like a subsidy.
+
 **Settings** (the cog at the top) has three tabs. *Display*: light, dark or follow the
 system, and which blocks to show, saved per browser so a phone can show fewer.
 *Forecast*: "Forecast includes" switches each part of the forecast on or off.
@@ -152,18 +160,21 @@ day, so each payment lands on its own date.
    1,000 or more (in your currency) you tick as one-time. The level is the last 3 years' average per month,
    spread over the calendar like in past full years: each month's median share of its year,
    so one big purchase doesn't set the pattern.
-5. **New payments.** Something new only counts as recurring after its second payment. You can
+5. **Planned purchases.** What's left of each is forecast in its month, or spread evenly
+   over its months; the current month's share lands tomorrow. They count as one-off spending
+   in the tiles. Payments they match aren't matched to budget lines.
+6. **New payments.** Something new only counts as recurring after its second payment. You can
    mark it as repeating right away (every N weeks, months or years, optional end date); once
    it's detected normally, that takes over.
-6. **Extra pay.** Holiday pay, a 13th month and similar: every month in which past salary
+7. **Extra pay.** Holiday pay, a 13th month and similar: every month in which past salary
    payers paid at least 20% extra, as a share of their usual salary (median over the years),
    times the current salary. In the Netherlands, without a May in the history yet, the legal
    minimum of 8% of a year's salary in May.
-7. **Investments.** Grow at what the holdings returned per year in the past, time-weighted
+8. **Investments.** Grow at what the holdings returned per year in the past, time-weighted
    (day by day, deposits left out, so lucky or unlucky deposit timing doesn't count), plus
    recurring deposits, which leave the bank forecast. Your own return (value against when
    money went in and out) is shown next to it.
-8. **Transfers between your own accounts** (by IBAN, by a connected account's holder name such
+9. **Transfers between your own accounts** (by IBAN, by a connected account's holder name such
    as an ING savings account, and anything to or from your investment platform) are left
    out on both sides.
 
@@ -275,6 +286,7 @@ Credit card transaction downloads import the same way. Supported formats:
 | Config and keys | `~/.config/kasblik/config.json`, `*.pem` |
 | Budget, forecast settings | `~/.config/kasblik/budget.json`, `settings.json` |
 | One-time purchases, repeating payments | `~/.config/kasblik/one_time.json`, `repeating.json` |
+| Planned purchases | `~/.config/kasblik/planned.json` |
 | Database, last sync | `~/.local/share/kasblik/finance.db`, `last_sync` |
 | Code | `src/kasblik/` (Python package; `kasblik` in the root only starts it) |
 | Dashboard | `src/kasblik/dashboard/` (plain HTML, CSS and web components; Chart.js in `vendor/`) |

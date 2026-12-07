@@ -6,7 +6,7 @@ from datetime import date
 from importlib.metadata import version
 
 from kasblik.bank_report import bank_codes_report
-from kasblik.config import load_config, save_budget
+from kasblik.config import load_config, save_budget, save_planned
 from kasblik.database import open_database
 from kasblik.forecast import budget_line_details, build_forecast, what_if
 from kasblik.queries import accounts_overview, checked_deposit, timeline
@@ -18,7 +18,7 @@ INSTRUCTIONS = (
     "Kasblik holds the user's own bank and investment data and forecasts it. All amounts are integer cents in the "
     "currency from get_overview's region; negative means money going out. Dates are ISO (YYYY-MM-DD), months YYYY-MM. "
     "This is private financial data: don't share it beyond answering the user. Ask the user before calling sync "
-    "(banks allow about 4 fetches a day) or update_budget."
+    "(banks allow about 4 fetches a day), update_budget or update_planned."
 )
 MONTHS_SCHEMA = {"type": "integer", "minimum": 1, "maximum": 120, "description": "Months ahead, default 6"}
 
@@ -76,6 +76,15 @@ def update_budget(database, arguments):
     return build_forecast(database, 1)["budget"]
 
 
+def get_planned(database, arguments):
+    return {"planned": build_forecast(database, 1)["planned"]}
+
+
+def update_planned(database, arguments):
+    save_planned(arguments["planned"])
+    return get_planned(database, arguments)
+
+
 TOOLS = {
     "get_overview": (
         "Accounts with their balances, the bank and investment totals, the average month over the next 12 months, the region and when it last synced. Start here.",
@@ -110,6 +119,11 @@ TOOLS = {
         "One budget line by its index: monthly amounts over the last year and the transactions it matched.",
         {"type": "object", "properties": {"index": {"type": "integer", "minimum": 0}}, "required": ["index"]},
         get_budget_line,
+    ),
+    "get_planned": (
+        "Planned purchases (large one-offs the user expects, like a renovation) with what is already paid, what the forecast still counts and their status.",
+        {"type": "object", "properties": {}},
+        get_planned,
     ),
     "try_monthly_deposit": (
         "What a different monthly investment deposit (in cents) does to bank balance, investments and net worth after 1, 5 and 10 years. The forecast's math, not advice.",
@@ -158,6 +172,34 @@ TOOLS = {
             "required": ["budget"],
         },
         update_budget,
+    ),
+    "update_planned": (
+        "Replace all planned purchases. Read them with get_planned first, change only what the user asked for, and confirm with the user before calling. "
+        "Each: name, cents (negative for spending), month (YYYY-MM), until (YYYY-MM to spread it evenly up to that month, or null), match (words that "
+        "find its payments), added (YYYY-MM-DD, payments before it don't count; keep it), is_paid (true once the user says it's paid).",
+        {
+            "type": "object",
+            "properties": {
+                "planned": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "name": {"type": "string"},
+                            "cents": {"type": "integer"},
+                            "month": {"type": "string"},
+                            "until": {"type": ["string", "null"]},
+                            "match": {"type": "array", "items": {"type": "string"}},
+                            "added": {"type": "string"},
+                            "is_paid": {"type": "boolean"},
+                        },
+                        "required": ["name", "cents", "month"],
+                    },
+                }
+            },
+            "required": ["planned"],
+        },
+        update_planned,
     ),
 }
 

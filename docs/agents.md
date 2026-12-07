@@ -16,11 +16,11 @@ that runs locally. Kasblik itself sends nothing anywhere.
 | Walk you through the setup page and explain each step | Log in at your bank (passwords, codes, app approvals): never give these to an agent |
 | Import CSV downloads you saved (`kasblik import FILE.csv`) | Create a Trading 212 API key in its app, and paste keys into the setup page yourself |
 | Read your figures and answer questions about them | Decide on syncs and budget changes the agent proposes |
-| Propose budget lines and, after you agree, save them | |
+| Propose budget lines and planned purchases and, after you agree, save them | |
 
 Rules for the agent: never read or print key files (`~/.config/kasblik/*.pem`) or the API keys
 in `~/.config/kasblik/config.json`; ask before syncing (banks allow about 4 fetches per account
-per day); confirm budget changes with the user before saving; the forecast extrapolates the
+per day); confirm budget and planned purchase changes with the user before saving; the forecast extrapolates the
 past and is not financial advice.
 
 ## Installing
@@ -84,10 +84,12 @@ args = ["mcp"]
 | `get_forecast` | The full forecast, like `kasblik forecast --json` |
 | `get_timeline` | Per-period rows between two dates, optionally with a different monthly deposit |
 | `get_budget`, `get_budget_line` | Budget lines with their statistics; one line's details |
+| `get_planned` | Planned purchases with what's paid, what the forecast still counts and their status |
 | `try_monthly_deposit` | The what-if for a monthly investment deposit |
 | `get_bank_codes` | Payment types per bank, for spotting misclassified payments |
 | `sync` | Fetch new data from the banks and platform. Ask the user first |
 | `update_budget` | Replace the budget, validated like the dashboard. Read it first, change only what was asked, confirm first |
+| `update_planned` | Replace the planned purchases, same rules as `update_budget`; keep each purchase's `added` date |
 
 ## Answering questions well
 
@@ -99,5 +101,9 @@ args = ["mcp"]
   from past patterns, not a promise or advice.
 - "Plan a new cost from next year": propose a budget line with `from` set to its first month,
   and save it with `update_budget` once the user agrees.
+- "We're renovating, what does that do?": add the known purchases with `update_planned` once the
+  user agrees (only the part paid from their own accounts), then show the projection and the
+  lowest balance ahead. A purchase with status "not matched yet" needs the user to say whether
+  it's paid or moved.
 - A card payment shown as a subscription, or a transfer counted as spending: run
   `get_bank_codes` and help the user report it (see `CONTRIBUTING.md`), without real data.
