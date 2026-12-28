@@ -5,6 +5,7 @@ __pycache__/
 *.db
 
 demo/home/
+exports/
 .pytest_cache/
 build/
 dist/

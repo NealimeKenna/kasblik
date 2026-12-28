@@ -15,6 +15,7 @@
     <main>
       <header class="page">
         <h1>Kasblik</h1>
+        <a class="overview-link" href="overview/">Milan's overview</a>
         <button type="button" class="icon-button settings-button" id="settings-button" aria-label="Settings" title="Settings">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
@@ -368,7 +369,8 @@
           <h3>Bank history (CSV)</h3>
           <p class="muted">
             For older transactions than the bank connection shares (many banks share only 90 days once the login is older than
-            that). Only days before the connection's first transaction are added, so importing again is safe. Supported:
+            that). Only days before the connection's first transaction are added, so importing again is safe. A savings
+            account the bank connection doesn't share is added with its balance. Supported:
           </p>
           <ul class="muted import-formats" data-kind="history"></ul>
           <input type="file" id="import-history-file" accept=".csv,text/csv" aria-label="Bank history CSV file" />
@@ -379,7 +381,8 @@
           <p class="muted">
             Shows what the card bill is made of: budget lines also match card payments, and lines marked "Card" use their
             actual card amount. The forecast keeps using the card bill from the bank, so an older import doesn't make it
-            wrong. Importing again adds only new ones. Supported:
+            wrong. For Rabobank, purchases count on their own date instead of the bill and top-ups. Importing again adds
+            only new ones. Supported:
           </p>
           <ul class="muted import-formats" data-kind="card"></ul>
           <input type="file" id="import-card-file" accept=".csv,text/csv" aria-label="Credit card CSV file" />

@@ -26,7 +26,9 @@ def build_timeline(database, model, start, end, granularity):
     period_ends = [*periods[1:], {"day": periods[-1] + timedelta(days=1), "week": periods[-1] + timedelta(days=7), "month": month_start(periods[-1], 1)}[granularity]]
     settings = model["settings"]
     growth_per_day = (1 + model["investment_return"]["portfolio_annual"]) ** (1 / 365) if settings["trading212_growth"] else 1
-    spread_per_year = model["investment_return"]["volatility"] * LIKELY_RANGE_SPREAD
+    volatility = model["investment_return"]["volatility"]
+    has_likely_range = settings["likely_ranges"] and volatility is not None
+    spread_per_year = volatility * LIKELY_RANGE_SPREAD if has_likely_range else 0
     first_bank_day = min(booking_date for booking_date, _ in model["bank_rows"])
     past_values = investment_values(database, [min(period_end - timedelta(days=1), today).isoformat() for period_end in period_ends])
 
@@ -57,9 +59,10 @@ def build_timeline(database, model, start, end, granularity):
             forecast_dividends = round(forecast_value * dividend_growth)
         if is_forecast:
             money_in, money_out, one_off, planned, dividends = forecast_in, forecast_out, forecast_one_off, forecast_planned, forecast_dividends
-            balance = model["balance_now"] + sum(event["cents"] for event in future_events)
+            card_bill = model["card_unpaid"]["cents"] if model["card_unpaid"]["due"] < period_end else 0
+            balance = model["balance_now"] + sum(event["cents"] for event in future_events) - card_bill
             investment_value, investment_low, investment_high = forecast_value, forecast_low, forecast_high
-            if not settings["likely_ranges"]:
+            if not has_likely_range:
                 investment_low = investment_high = None
             invested = model["investment_return"]["net_deposits"] - sum(event["cents"] for event in future_deposits)
         else:

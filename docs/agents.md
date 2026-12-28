@@ -5,8 +5,9 @@ you install it, keep it running and answer questions about your money. This page
 and for the agent. Agents that change Kasblik's code should read [`AGENTS.md`](../AGENTS.md).
 
 **Privacy first.** Whatever the agent reads goes to the company that runs its AI model:
-balances, payments, payees. Only connect an agent you're comfortable sharing that with, or one
-that runs locally. Kasblik itself sends nothing anywhere.
+balances, payments, payees and their account numbers. Only connect an agent you're
+comfortable sharing that with, or one that runs locally. Kasblik itself sends nothing
+anywhere.
 
 ## What the agent can do, and what stays with you
 
@@ -17,6 +18,7 @@ that runs locally. Kasblik itself sends nothing anywhere.
 | Import CSV downloads you saved (`kasblik import FILE.csv`) | Create a Trading 212 API key in its app, and paste keys into the setup page yourself |
 | Read your figures and answer questions about them | Decide on syncs and budget changes the agent proposes |
 | Propose budget lines and planned purchases and, after you agree, save them | |
+| Label who you pay with spending categories (MCP server) | |
 
 Rules for the agent: never read or print key files (`~/.config/kasblik/*.pem`) or the API keys
 in `~/.config/kasblik/config.json`; ask before syncing (banks allow about 4 fetches per account
@@ -90,6 +92,11 @@ args = ["mcp"]
 | `sync` | Fetch new data from the banks and platform. Ask the user first |
 | `update_budget` | Replace the budget, validated like the dashboard. Read it first, change only what was asked, confirm first |
 | `update_planned` | Replace the planned purchases, same rules as `update_budget`; keep each purchase's `added` date |
+| `list_categories`, `create_categories` | Your spending categories, each with a short name and a description; add new ones |
+| `list_uncategorized_expenditures` | Payees without a known beneficiary, most payments first |
+| `import_beneficiaries` | Add beneficiaries: a readable name, the names and accounts at the bank, rules on payee and description, categories |
+| `search_beneficiaries` | Find known beneficiaries and their ids |
+| `update_beneficiaries` | Change beneficiaries, add a pattern for a payee whose name keeps changing, or a rule on the description for a payment company |
 
 ## Answering questions well
 
@@ -107,3 +114,8 @@ args = ["mcp"]
   it's paid or moved.
 - A card payment shown as a subscription, or a transfer counted as spending: run
   `get_bank_codes` and help the user report it (see `CONTRIBUTING.md`), without real data.
+- "Categorize my spending": call `list_categories` first, then work through
+  `list_uncategorized_expenditures` a batch at a time. Reuse categories and beneficiaries that
+  already exist. If a payment company hides the real shop, use a description rule instead of
+  linking the company's name. No need to confirm each batch: the forecast and budget don't use
+  the labels.

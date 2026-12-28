@@ -1,0 +1,53 @@
+{
+  "name": "kasblik",
+
+  // Python and Claude Code are installed at image-build time (see Dockerfile).
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+
+  "features": {
+    // Installs Node via nvm and leaves nvm on the PATH so you can switch versions.
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "lts",
+      "nvmVersion": "latest"
+    }
+  },
+
+  "postCreateCommand": "python3 -m venv .venv && .venv/bin/pip install --disable-pip-version-check -e '.[dev]'",
+
+  // Kasblik refuses requests whose port differs from its own, so the local port has to match.
+  "forwardPorts": [8770, 8771],
+  "portsAttributes": {
+    "8770": { "label": "Kasblik", "requireLocalPort": true, "onAutoForward": "silent" },
+    "8771": { "label": "Kasblik demo", "requireLocalPort": true, "onAutoForward": "silent" }
+  },
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "anthropic.claude-code",
+        "esbenp.prettier-vscode",
+        "ms-python.python"
+      ],
+      "settings": {
+        // This project isn't formatted with Prettier; formatting on save would rewrite whole files.
+        "editor.formatOnSave": false,
+        "python.defaultInterpreterPath": "${containerWorkspaceFolder}/.venv/bin/python",
+        "python.testing.pytestEnabled": true
+      }
+    }
+  },
+
+  "mounts": [
+    // Persist Claude Code login + config by bind-mounting the host's directory.
+    // The HOME/USERPROFILE concatenation resolves the home dir on both *nix and Windows hosts.
+    "source=${localEnv:HOME}${localEnv:USERPROFILE}/.claude,target=/home/vscode/.claude,type=bind,consistency=cached",
+    "source=${localEnv:HOME}${localEnv:USERPROFILE}/.claude.json,target=/home/vscode/.claude.json,type=bind,consistency=cached",
+    // Keep bank keys, settings and the database across rebuilds, outside the repository.
+    "source=kasblik-config,target=/home/vscode/.config/kasblik,type=volume",
+    "source=kasblik-data,target=/home/vscode/.local/share/kasblik,type=volume"
+  ],
+
+  "remoteUser": "vscode"
+}

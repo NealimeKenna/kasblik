@@ -1,3 +1,4 @@
+import sqlite3
 from datetime import date, timedelta
 
 import pytest
@@ -207,3 +208,27 @@ def test_planned_purchases_switched_off_stay_listed_but_leave_the_forecast(demo,
     model, events = planned_events(demo, monkeypatch, [repair], today)
     assert ([purchase["name"] for purchase in model["planned"]], events) == (["Car repair"], [])
     assert not any(cash_flow["is_one_time"] for cash_flow in model["cash_flows"] if cash_flow["party"] == "Garage Demo")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "DELETE FROM prices",
+        """INSERT INTO trading212_fills VALUES ('unpriced', 'DEMO_EQ', 1, '2000-01-01T10:00:00Z', '{"fill": {"walletImpact": {"netValue": 0}}}')""",
+    ],
+    ids=["no prices at all", "a stock without prices held all along"],
+)
+def test_forecast_without_a_known_investment_history(demo, change):
+    unpriced = sqlite3.connect(":memory:")
+    unpriced.row_factory = sqlite3.Row
+    demo.backup(unpriced)
+    unpriced.execute(change)
+    forecast = build_forecast(unpriced, 6)
+    investments = forecast["investments"]
+    assert investments["annual"] != 0
+    assert investments["portfolio_annual"] == investments["annual"]
+    assert investments["volatility"] is None
+    assert forecast["average_gain"]["past_investment_growth"] is None
+    assert forecast["average_gain"]["investment_end"]["investment_value"] > 0
+    assert forecast["average_gain"]["investment_end"]["investment_low"] is None
+    assert all(horizon["investment_low"] is None for horizon in what_if(unpriced, 0)["horizons"])

@@ -300,7 +300,26 @@ budget-editor {
   align-self: center;
 }
 
-body.setting-up .settings-button {
+.overview-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  height: 32px;
+  margin-inline-start: auto;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.overview-link:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+body.setting-up :is(.settings-button, .overview-link) {
   display: none;
 }
 

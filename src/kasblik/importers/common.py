@@ -27,6 +27,9 @@ def with_ids(id_prefix, transactions):
     seen = {}
     for transaction in transactions:
         raw = json.dumps(transaction["raw"], sort_keys=True)
+        if "reference" in transaction:
+            yield f"{id_prefix}-{transaction['reference']}", transaction, raw
+            continue
         row_hash = hashlib.sha256(raw.encode()).hexdigest()
         seen[row_hash] = seen.get(row_hash, 0) + 1
         yield f"{id_prefix}-{row_hash}-{seen[row_hash]}", transaction, raw
@@ -69,6 +72,19 @@ def add_history(database, id_prefix, transactions):
         imported += insert(database, transaction_id, account_ids[iban], transaction, raw)
     database.commit()
     print(f"Imported {imported} transaction(s), skipped {skipped} the bank connection already has, {len(transactions) - imported - skipped} already imported")
+
+
+def add_savings(database, account, id_prefix):
+    transactions, balance = account["transactions"], account["balance"]
+    database.execute(
+        "INSERT OR IGNORE INTO accounts (id, source, bank, name, iban, currency) VALUES (?, 'savings', ?, 'Savings account', ?, ?)",
+        (account["id"], account["bank"], account["iban"], account["currency"]),
+    )
+    imported = sum(insert(database, transaction_id, account["id"], transaction, raw) for transaction_id, transaction, raw in with_ids(id_prefix, transactions))
+    database.execute("INSERT OR REPLACE INTO balances VALUES (?, ?, ?, ?)", (account["id"], balance["date"], balance["cents"], account["currency"]))
+    database.commit()
+    dates = [transaction["booking_date"] for transaction in transactions]
+    print(f"Savings: imported {imported} transaction(s) from {min(dates)} to {max(dates)}, {len(transactions) - imported} already imported")
 
 
 def add_card_transactions(database, account, id_prefix, transactions):

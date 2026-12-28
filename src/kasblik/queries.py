@@ -1,6 +1,7 @@
 from datetime import date
 
 from kasblik.model import build_model
+from kasblik.savings import savings_balances
 from kasblik.timeline import build_timeline
 
 TIMELINE_GRANULARITIES = ("day", "week", "month")
@@ -9,6 +10,7 @@ WHAT_IF_MAX_DEPOSIT = 1_000_000
 
 
 def accounts_overview(database):
+    savings = savings_balances(database)
     return [
         {
             "source": account["source"],
@@ -16,7 +18,7 @@ def accounts_overview(database):
             "name": account["name"],
             "iban": account["iban"],
             "consent_valid_until": account["consent_valid_until"],
-            "balance": account["balance"],
+            "balance": savings.get(account["id"], account["balance"]),
             "last_transaction": account["last_transaction"],
         }
         for account in database.execute(

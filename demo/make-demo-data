@@ -28,6 +28,7 @@ os.makedirs(os.path.join(HOME, "config"))
 os.makedirs(os.path.join(HOME, "data"))
 os.environ["KASBLIK_HOME"] = HOME
 sys.path.insert(0, os.path.join(os.path.dirname(DEMO_DIR), "src"))
+from kasblik.beneficiaries import create_categories, import_beneficiaries
 from kasblik.config import LAST_SYNC
 from kasblik.database import open_database
 from kasblik.dates import month_start
@@ -144,6 +145,48 @@ for account, opening in ((MAIN, 150000), (JOINT, 150000)):
 investment = investment_values(database, [today.isoformat()])[today.isoformat()]
 database.execute("INSERT INTO balances VALUES ('trading212', ?, ?, 'EUR')", (today.isoformat(), investment))
 database.commit()
+
+create_categories(
+    database,
+    [
+        {"name": name, "description": description}
+        for name, description in {
+            "Housing": "Rent, energy and what the home needs",
+            "Groceries": "Supermarkets",
+            "Insurance": "Every insurance premium",
+            "Subscriptions": "Streaming, phone and other monthly services",
+            "Eating out": "Restaurants, cafes and takeaway",
+            "Holidays": "Travel and stays",
+            "Shopping": "Webshops, furniture and electronics",
+            "Sport": "Gym and sports gear",
+            "Taxes": "Municipal and national taxes",
+        }.items()
+    ],
+)
+import_beneficiaries(
+    database,
+    [
+        {"name": name, "bank_names": bank_names, "categories": categories}
+        for name, bank_names, categories in [
+            ("Woonstichting Demo", ["Woonstichting Demo"], ["Housing"]),
+            ("Demo Energie", ["Demo Energie"], ["Housing"]),
+            ("Demo Verzekering", ["Demo Verzekering"], ["Insurance"]),
+            ("Demo Mobiel", ["Demo Mobiel"], ["Subscriptions"]),
+            ("Netflix", ["Netflix"], ["Subscriptions"]),
+            ("Spotify", ["Spotify"], ["Subscriptions"]),
+            ("Sportschool Demo", ["Sportschool Demo"], ["Sport", "Subscriptions"]),
+            ("Jumbo", ["Jumbo Demostad"], ["Groceries"]),
+            ("Albert Heijn", ["Albert Heijn 1234"], ["Groceries"]),
+            ("Restaurant De Haven", ["Restaurant De Haven"], ["Eating out"]),
+            ("Camping Zonneweide", ["Camping Zonneweide"], ["Holidays"]),
+            ("Coolblue", ["Coolblue"], ["Shopping"]),
+            ("Bol.com", ["Bol.com"], ["Shopping"]),
+            ("IKEA", ["IKEA Demostad"], ["Housing", "Shopping"]),
+            ("Decathlon", ["Decathlon"], ["Shopping", "Sport"]),
+            ("Gemeente Demostad", ["Gemeente Demostad"], ["Housing", "Taxes"]),
+        ]
+    ],
+)
 
 budget = {
     "start_month": f"{month_start(today, -6):%Y-%m}",

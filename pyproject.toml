@@ -42,6 +42,7 @@ kasblik = [
     "dashboard/*.js",
     "dashboard/components/*.js",
     "dashboard/lib/*.js",
+    "dashboard/overview/*",
     "dashboard/styles/*.css",
     "dashboard/vendor/*",
 ]

@@ -1,10 +1,12 @@
 import contextlib
 import io
 import json
+import sqlite3
 import sys
 from datetime import date
 from importlib.metadata import version
 
+from kasblik import beneficiaries
 from kasblik.bank_report import bank_codes_report
 from kasblik.config import load_config, save_budget, save_planned
 from kasblik.database import open_database
@@ -18,9 +20,26 @@ INSTRUCTIONS = (
     "Kasblik holds the user's own bank and investment data and forecasts it. All amounts are integer cents in the "
     "currency from get_overview's region; negative means money going out. Dates are ISO (YYYY-MM-DD), months YYYY-MM. "
     "This is private financial data: don't share it beyond answering the user. Ask the user before calling sync "
-    "(banks allow about 4 fetches a day), update_budget or update_planned."
+    "(banks allow about 4 fetches a day), update_budget or update_planned. "
+    "To categorize spending, call list_categories at least once before labelling anything, then work through "
+    "list_uncategorized_expenditures. Categories and beneficiaries don't change the forecast or the budget."
 )
 MONTHS_SCHEMA = {"type": "integer", "minimum": 1, "maximum": 120, "description": "Months ahead, default 6"}
+TEXT_SCHEMA = {"type": "string"}
+TEXT_LIST_SCHEMA = {"type": "array", "items": TEXT_SCHEMA}
+DESCRIPTION_RULE_SCHEMA = {
+    "type": "object",
+    "properties": {"bank_name": TEXT_SCHEMA, "description": TEXT_SCHEMA},
+    "required": ["bank_name", "description"],
+    "additionalProperties": False,
+}
+BENEFICIARY_PROPERTIES = {
+    "name": TEXT_SCHEMA,
+    "bank_names": TEXT_LIST_SCHEMA,
+    "accounts": TEXT_LIST_SCHEMA,
+    "description_rules": {"type": "array", "items": DESCRIPTION_RULE_SCHEMA},
+    "categories": TEXT_LIST_SCHEMA,
+}
 
 
 def get_overview(database, arguments):
@@ -83,6 +102,35 @@ def get_planned(database, arguments):
 def update_planned(database, arguments):
     save_planned(arguments["planned"])
     return get_planned(database, arguments)
+
+
+def list_categories(database, arguments):
+    return {"categories": beneficiaries.list_categories(database)}
+
+
+def create_categories(database, arguments):
+    return {"categories": beneficiaries.create_categories(database, arguments["categories"])}
+
+
+def list_uncategorized_expenditures(database, arguments):
+    return beneficiaries.uncategorized_expenditures(database, arguments.get("limit", 10))
+
+
+def import_beneficiaries(database, arguments):
+    return {"beneficiaries": beneficiaries.import_beneficiaries(database, arguments["beneficiaries"])}
+
+
+def search_beneficiaries(database, arguments):
+    return {"beneficiaries": beneficiaries.search_beneficiaries(database, arguments["text"])}
+
+
+def update_beneficiaries(database, arguments):
+    return {"beneficiaries": beneficiaries.update_beneficiaries(database, arguments["beneficiaries"])}
+
+
+def entries_schema(argument, properties, required):
+    entry = {"type": "object", "properties": properties, "required": required, "additionalProperties": False}
+    return {"type": "object", "properties": {argument: {"type": "array", "items": entry}}, "required": [argument]}
 
 
 TOOLS = {
@@ -201,6 +249,53 @@ TOOLS = {
         },
         update_planned,
     ),
+    "list_categories": (
+        "The user's spending categories with their descriptions and how many beneficiaries each has. Call this at least once before you start labelling.",
+        {"type": "object", "properties": {}},
+        list_categories,
+    ),
+    "create_categories": (
+        f"Add categories, each with a unique short name (at most {beneficiaries.CATEGORY_NAME_MAX_LENGTH} characters) and a description of what belongs in it. "
+        "Call list_categories first and reuse a category that fits.",
+        entries_schema("categories", {"name": TEXT_SCHEMA, "description": TEXT_SCHEMA}, ["name", "description"]),
+        create_categories,
+    ),
+    "list_uncategorized_expenditures": (
+        "Spending whose payee isn't linked to a known beneficiary, one row per payee, most payments first. "
+        "An account with other_payee_names above 0 is shared, often by a payment processor: don't link it. "
+        "A 0 doesn't prove that it isn't shared. If the payee is a payment or ticket company and the descriptions name the real shop, "
+        "use description_rules instead of linking the payee's name.",
+        {
+            "type": "object",
+            "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": beneficiaries.UNCATEGORIZED_MAX_LIMIT, "description": "Payees to return, default 10"}},
+        },
+        list_uncategorized_expenditures,
+    ),
+    "import_beneficiaries": (
+        "Add new beneficiaries: name (natural and readable), categories (at least one), and bank_names (exactly as listed), accounts, description_rules or a mix. "
+        "Prefer bank_names; add an account only when it clearly belongs to this payee, and check account_matches in the reply for other payees it claims. "
+        "A description rule links only the payments to one bank_name whose whole description matches, where * stands for any text, such as *photo shop*; "
+        "use it when the payee is a payment company. It must match a payment already in the data; check rule_matches in the reply. "
+        "Call list_categories at least once before labelling, and search_beneficiaries to see if the beneficiary is already known. "
+        "Saves everything or nothing.",
+        entries_schema("beneficiaries", BENEFICIARY_PROPERTIES, ["name", "categories"]),
+        import_beneficiaries,
+    ),
+    "search_beneficiaries": (
+        "Find known beneficiaries by part of their name, bank names, patterns, description rules or account number. Gives the ids that update_beneficiaries needs.",
+        {"type": "object", "properties": {"text": TEXT_SCHEMA}, "required": ["text"]},
+        search_beneficiaries,
+    ),
+    "update_beneficiaries": (
+        "Change beneficiaries by id. A list you give replaces the old one, so include what should stay; fields you leave out don't change. "
+        "Call list_categories at least once before labelling. Link exact bank_names first; only when a payee's name keeps changing, "
+        "add a pattern, where * stands for any text. A new pattern needs at least 3 letters or digits and must cover at least 2 payee names "
+        "already in the data. Use description_rules when one payee name covers several shops; they go before bank_names. "
+        "If the payee is a payment company, also remove its name from bank_names; otherwise every other purchase through it keeps this label. "
+        "Check rule_matches, pattern_matches and account_matches in the reply. Saves everything or nothing.",
+        entries_schema("beneficiaries", {"id": {"type": "integer"}, **BENEFICIARY_PROPERTIES, "patterns": TEXT_LIST_SCHEMA}, ["id"]),
+        update_beneficiaries,
+    ),
 }
 
 
@@ -209,7 +304,7 @@ def call_tool(name, arguments):
     with contextlib.redirect_stdout(io.StringIO()) as log:
         try:
             data = handler(open_database(), arguments)
-        except (KeyError, TypeError, ValueError, SystemExit) as error:
+        except (KeyError, TypeError, ValueError, SystemExit, sqlite3.Error) as error:
             return {"content": [{"type": "text", "text": f"{error} {log.getvalue()}".strip()}], "isError": True}
     result = {**data, "log": log.getvalue().splitlines()} if log.getvalue() and isinstance(data, dict) else data
     return {"content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False, default=str)}], "isError": False}

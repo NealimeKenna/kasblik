@@ -61,6 +61,7 @@ def build_forecast(database, months):
     past = build_timeline(database, model, month_start(today, -GAIN_MONTHS - 1), this_month - timedelta(days=1), "month")
     coming_deposits = coming[-1]["invested"] - model["investment_return"]["net_deposits"]
     past_deposits = past[-1]["invested"] - past[0]["invested"]
+    has_past_values = past[0]["investment_value"] is not None and past[-1]["investment_value"] is not None
     average_gain = {
         "months": GAIN_MONTHS,
         "income": sum(row["money_in"] for row in coming) / GAIN_MONTHS,
@@ -78,7 +79,9 @@ def build_forecast(database, months):
             if month_start(today, -GAIN_MONTHS) <= cash_flow["date"] < this_month and is_one_off(cash_flow, model["recurring_sources"])
         ) / GAIN_MONTHS,
         "past_kept": sum(row["net"] for row in past[1:]) / GAIN_MONTHS,
-        "past_investment_growth": (past[-1]["investment_value"] - past[0]["investment_value"] - past_deposits) / GAIN_MONTHS,
+        "past_investment_growth": (
+            (past[-1]["investment_value"] - past[0]["investment_value"] - past_deposits) / GAIN_MONTHS if has_past_values else None
+        ),
     }
     payment_keys_seen = set()
     detected = [payment for payment in model["active"] if not payment["period"].endswith(", marked")]

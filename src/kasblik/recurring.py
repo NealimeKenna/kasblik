@@ -40,6 +40,7 @@ def find_recurring(cash_flows, today, include_varying_bills):
         return {
             "party": last["party"],
             "period": f"{period}, varies" if is_varying else period,
+            "is_varying": is_varying,
             "weeks": weeks,
             "months": months,
             "until": None,

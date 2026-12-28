@@ -1,3 +1,4 @@
+import io
 import json
 import os
 import sys
@@ -9,7 +10,7 @@ from kasblik.config import load_config
 from kasblik.database import open_database
 from kasblik.enable_banking import connect, finish
 from kasblik.forecast import HISTORY_MONTHS, budget_line_details, build_forecast, what_if
-from kasblik.importers import IMPORTERS, import_csv
+from kasblik.importers import IMPORTERS, decode_csv, import_csv
 from kasblik.mcp_server import serve as serve_mcp
 from kasblik.one_offs import ONE_OFF_LEVEL_MONTHS
 from kasblik.queries import accounts_overview, checked_deposit, timeline
@@ -138,8 +139,8 @@ def main():
             case ["accounts"]:
                 list_accounts(database)
             case ["import", path]:
-                with open(path, encoding="utf-8-sig", newline="") as file:
-                    import_csv(database, file, os.path.basename(path))
+                with open(path, "rb") as file:
+                    import_csv(database, io.StringIO(decode_csv(file.read()), newline=""), os.path.basename(path))
             case ["forecast", *months] if len(months) <= 1:
                 forecast = build_forecast(database, int(months[0]) if months else 6)
                 print_json(forecast) if wants_json else print_forecast(forecast)

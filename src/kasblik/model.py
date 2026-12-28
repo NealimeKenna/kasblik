@@ -1,6 +1,7 @@
 import re
 from datetime import date
 
+from kasblik.cards import settle_cards
 from kasblik.cash_flows import TRADING212_DEPOSIT, load_card_flows, load_cash_flows
 from kasblik.config import ONE_TIME, load_budget, load_config, load_marked, load_planned, load_repeating, load_settings
 from kasblik.dates import month_start
@@ -9,6 +10,7 @@ from kasblik.investments.returns import past_annual_return
 from kasblik.one_offs import one_off_season
 from kasblik.recurring import cadence_label, date_tolerance, find_recurring, next_date
 from kasblik.region import country_of
+from kasblik.savings import savings_balances, transfers_after_import
 
 NAME_TITLES = re.compile(r"^(?:dhr|hr|mevr|mw|mr|mrs|ms|miss|dr|herr|frau|mme|mlle|sr|sra|srta|sig|sig\.ra)\.?\s+", re.IGNORECASE)
 BUDGET_COMPARISON_MONTHS = 3
@@ -145,6 +147,21 @@ def build_model(database, today, monthly_deposit=None):
     )
     latest = database.execute(latest_balances).fetchall()
     investment_now = sum(cents for source, cents in latest if source == "trading212")
+    bank_rows = [
+        tuple(row)
+        for row in database.execute(
+            "SELECT t.booking_date, t.amount_cents FROM transactions t JOIN accounts a ON a.id = t.account_id WHERE a.source = 'enable_banking'"
+        )
+    ]
+    first_bank_day = min((booking_date for booking_date, _ in bank_rows), default="")
+    savings_rows = [
+        tuple(row)
+        for row in database.execute(
+            "SELECT t.booking_date, t.amount_cents FROM transactions t JOIN accounts a ON a.id = t.account_id WHERE a.source = 'savings' AND t.booking_date >= ?",
+            (first_bank_day,),
+        )
+    ] + [(transfer["booking_date"], transfer["cents"]) for transfer in transfers_after_import(database)]
+    cards = settle_cards(database, today)
     return {
         "today": today,
         "settings": settings,
@@ -168,7 +185,8 @@ def build_model(database, today, monthly_deposit=None):
         "line_recent_one_offs": line_recent_one_offs,
         "line_spent": line_spent,
         "line_spent_one_offs": line_spent_one_offs,
-        "balance_now": sum(cents for source, cents in latest if source == "enable_banking"),
+        "balance_now": sum(cents for source, cents in latest if source == "enable_banking") + sum(savings_balances(database).values()),
+        "card_unpaid": {"cents": cards["unpaid"], "due": cards["due"]},
         "investment_now": investment_now,
         "monthly_deposit": monthly_deposit,
         "deposit_now": next(
@@ -180,9 +198,7 @@ def build_model(database, today, monthly_deposit=None):
             {"cents": 0, "day": 1},
         ),
         "investment_return": past_annual_return(database, investment_now, today),
-        "bank_rows": database.execute(
-            "SELECT t.booking_date, t.amount_cents FROM transactions t JOIN accounts a ON a.id = t.account_id WHERE a.source = 'enable_banking'"
-        ).fetchall(),
+        "bank_rows": bank_rows + savings_rows,
         "dividend_rows": database.execute("SELECT paid_on, amount_cents FROM trading212_dividends").fetchall(),
         "deposit_rows": database.execute(
             "SELECT booking_date, amount_cents FROM transactions WHERE account_id = 'trading212' AND description IN ('DEPOSIT', 'WITHDRAW')"

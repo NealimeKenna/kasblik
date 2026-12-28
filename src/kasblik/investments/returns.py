@@ -75,13 +75,19 @@ def past_annual_return(database, value_cents, today):
         for previous_day, day in zip(trading_days, trading_days[1:])
         if values[previous_day] is not None and values[day] is not None
     ]
-    measured_years = (date.fromisoformat(trading_days[-1]) - date.fromisoformat(trading_days[0])).days / 365
+    if len(daily_returns) < 2:
+        portfolio_annual = annual
+        volatility = None
+    else:
+        measured_years = (date.fromisoformat(trading_days[-1]) - date.fromisoformat(trading_days[0])).days / 365
+        portfolio_annual = math.prod(1 + daily_return for daily_return in daily_returns) ** (1 / measured_years) - 1
+        volatility = statistics.stdev(daily_returns) * TRADING_DAYS_PER_YEAR ** 0.5
     return {
         "annual": annual,
         "dividend_annual": dividend_annual,
         "price_annual": annual - dividend_annual,
-        "portfolio_annual": math.prod(1 + daily_return for daily_return in daily_returns) ** (1 / measured_years) - 1,
-        "volatility": statistics.stdev(daily_returns) * TRADING_DAYS_PER_YEAR ** 0.5,
+        "portfolio_annual": portfolio_annual,
+        "volatility": volatility,
         "since": first_date.isoformat(),
         "net_deposits": net_deposits,
     }

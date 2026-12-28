@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 import sqlite3
@@ -25,6 +26,18 @@ def database():
     connection.row_factory = sqlite3.Row
     connection.executescript(SCHEMA)
     return connection
+
+
+def add_account(database, account_id, iban, name, source="enable_banking"):
+    database.execute("INSERT INTO accounts (id, source, bank, name, iban) VALUES (?, ?, 'Test Bank', ?, ?)", (account_id, source, name, iban))
+
+
+def add_transaction(database, account_id, day, cents, counterparty, raw=None, transaction_id=None, description=None):
+    transaction_id = transaction_id or f"t{database.execute('SELECT COUNT(*) FROM transactions').fetchone()[0]}"
+    database.execute(
+        "INSERT INTO transactions VALUES (?, ?, ?, ?, 'EUR', ?, ?, ?)",
+        (transaction_id, account_id, day, cents, counterparty, description, json.dumps(raw or {})),
+    )
 
 
 @pytest.fixture(scope="session")

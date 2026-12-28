@@ -1,9 +1,16 @@
 import csv
 import sys
 
-from kasblik.importers import ing
+from kasblik.importers import ing, rabobank
 
-IMPORTERS = [*ing.IMPORTERS]
+IMPORTERS = [*ing.IMPORTERS, *rabobank.IMPORTERS]
+
+
+def decode_csv(content):
+    try:
+        return content.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return content.decode("cp1252")
 
 
 def import_csv(database, file, filename):

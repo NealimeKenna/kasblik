@@ -34,7 +34,7 @@ and years ahead.
 |---|---|---|
 | **Banks** | Most European banks, through PSD2 open banking via [Enable Banking](https://enablebanking.com) | Tested with ING and Revolut; other banks beta |
 | **Investment platforms** | Trading 212 (Invest and Stocks ISA accounts) | Tested. More platforms can be added |
-| **CSV imports** | ING account history, ING credit card | Tested |
+| **CSV imports** | ING account history and credit card, Rabobank savings account and credit card | Tested |
 | **Prices** | [Tiingo](https://www.tiingo.com) closing prices (US stocks), ECB exchange rates | For the history of your investment value |
 
 Is your bank, platform or CSV format missing or not working right? See
@@ -126,6 +126,15 @@ The footer shows when you last synced, how far the history goes back, when bank 
 ends and the accounts. Sync from there (it asks first and lists what it fetches), or jump
 to Imports & connections.
 
+### The overview page
+
+A second page at `http://localhost:8770/overview/` shows where you stand instead of what's
+ahead: net worth, average and last income, fixed costs, a year of Trading 212 growth, average
+monthly expenses per category, and who gets your money, filtered by category. Averages cover
+the last 12 full months. A beneficiary with several categories counts fully in each.
+The expenses can be narrowed to recurring or incidental ones, for the categories and the list alike.
+Select a beneficiary to see every payment to it by date, for all time, 3 years, 1 year or 3 months.
+
 ## How the forecast works
 
 The forecast contains money that comes back, plus an allowance for one-offs. It runs per
@@ -153,7 +162,10 @@ day, so each payment lands on its own date.
    "paid by credit card" are taken out of that bill so they count once. Investment deposits
    paid by card (no matching bank payment within 5 days) are taken out of the next bill too.
    With an imported card CSV, lines also match card payments and card-paid lines use their
-   actual card amount; an older import never makes the total wrong.
+   actual card amount; an older import never makes the total wrong. For a Rabobank card, the
+   imported purchases count as spending on their own date, and the bills and top-ups they
+   explain don't. A bill newer than the import counts only for what the import doesn't
+   explain, and purchases that aren't billed yet leave the balance at the next bill.
 4. **One-offs.** Spending that isn't recurring and matches no budget line, minus money that
    came back the same way (refunds, payment requests, gifts). Payments with the joint
    account's other holder are household transfers and left out, as are purchases of
@@ -183,7 +195,9 @@ command line follows the same settings.
 
 **Past investment value.** Trading 212's API only gives today's value, so the history is
 rebuilt from every order fill (shares held on each day), daily closing prices from Tiingo
-(US stocks), the ECB's EUR/USD rate, and the uninvested cash.
+(US stocks), the ECB's EUR/USD rate, and the uninvested cash. On days you held a stock without
+known prices, the value is unknown. When that leaves nothing to measure, the forecast grows at
+your own return instead and shows no likely range.
 
 ## Try it with demo data
 
@@ -276,6 +290,12 @@ Credit card transaction downloads import the same way. Supported formats:
 |---|---|
 | ING account history | Mijn ING: Service, "Af- en bijschrijvingen downloaden", the account, the earliest "Van datum", comma-separated CSV (English column names) |
 | ING credit card | Mijn ING: the credit card, download transactions (semicolon CSV, English column names) |
+| Rabobank savings account | Rabobank website: download the savings account's transactions as CSV, from the earliest date |
+| Rabobank credit card | Rabobank website: the credit card, download transactions as CSV |
+
+A Rabobank savings account isn't in the bank connection, so its import adds the account itself.
+It counts as cash, transfers to and from it don't count as spending or income, and its balance
+follows the transfers your connected accounts show until the next import adds the interest.
 
 `./kasblik --help` lists every command and rule.
 
@@ -303,7 +323,8 @@ service, not even a private repository.
 
 An AI agent can install and run Kasblik for you and answer questions about your money: the
 command line gives JSON (`kasblik forecast --json`, `kasblik timeline ...`) and `kasblik mcp`
-runs an MCP server with the same data, plus syncing and budget changes after you agree.
+runs an MCP server with the same data, plus syncing and budget changes after you agree, and
+labelling what you spend with categories.
 [docs/agents.md](https://github.com/NealimeKenna/kasblik/blob/main/docs/agents.md) explains the setup, what only you should do (bank logins,
 keys) and the privacy trade-off: what the agent reads goes to its AI provider. Agents that work
 on the code itself read [AGENTS.md](https://github.com/NealimeKenna/kasblik/blob/main/AGENTS.md).
@@ -317,8 +338,9 @@ on the code itself read [AGENTS.md](https://github.com/NealimeKenna/kasblik/blob
   your history and settings.
 - **One currency.** All accounts are added up in your country's currency, without
   converting. Investment values assume a euro account.
-- **No categories.** ING and Revolut don't send merchant categories; budget match words are
-  the only grouping.
+- **Categories only through an agent.** ING and Revolut don't send merchant categories. A
+  connected AI agent can label the businesses and people you pay, and the
+  overview page uses the labels; the main dashboard and the forecast don't.
 - **Tiingo allows 50 requests an hour.** The first price download for a large portfolio takes
   more than one sync; each sync says how many stocks are left.
 - **The forecast extrapolates the past.** One-offs swing 25 to 45% from year to year, and a

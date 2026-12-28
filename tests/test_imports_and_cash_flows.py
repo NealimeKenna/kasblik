@@ -3,6 +3,7 @@ import io
 import json
 
 import pytest
+from conftest import add_account, add_transaction
 
 from kasblik.cash_flows import TRADING212_DEPOSIT, load_card_flows, load_cash_flows
 from kasblik.importers import IMPORTERS, import_csv
@@ -19,18 +20,6 @@ def csv_file(columns, rows, delimiter=","):
     writer.writerow(columns)
     writer.writerows(rows)
     return io.StringIO(text.getvalue(), newline="")
-
-
-def add_account(database, account_id, iban, name, source="enable_banking"):
-    database.execute("INSERT INTO accounts (id, source, bank, name, iban) VALUES (?, ?, 'Test Bank', ?, ?)", (account_id, source, name, iban))
-
-
-def add_transaction(database, account_id, day, cents, counterparty, raw=None, transaction_id=None, description=None):
-    transaction_id = transaction_id or f"t{database.execute('SELECT COUNT(*) FROM transactions').fetchone()[0]}"
-    database.execute(
-        "INSERT INTO transactions VALUES (?, ?, ?, ?, 'EUR', ?, ?, ?)",
-        (transaction_id, account_id, day, cents, counterparty, description, json.dumps(raw or {})),
-    )
 
 
 @pytest.fixture

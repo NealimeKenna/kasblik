@@ -6,6 +6,7 @@ import "./components/bar-chart.js";
 import "./components/budget-editor.js";
 import { periodLabel } from "./components/planned-purchases.js";
 import "./components/range-filter.js";
+import { decodeCsv } from "./lib/csv-text.js";
 import { forget, loadStored, store } from "./lib/stored.js";
 import {
   formatCompactMoney,
@@ -94,13 +95,16 @@ function accountLabel(account) {
   if (account.source === "card") {
     return `${account.bank} credit card`;
   }
+  if (account.source === "savings") {
+    return `${account.bank} savings`;
+  }
   const hasSeveralHolders = account.name?.includes(",");
   return hasSeveralHolders ? `${account.bank} joint` : account.bank;
 }
 
 function showNetWorth(accounts, today) {
   const groups = [
-    { name: "Cash", color: "series-1", accounts: accounts.filter((account) => account.source === "enable_banking") },
+    { name: "Cash", color: "series-1", accounts: accounts.filter((account) => ["enable_banking", "savings"].includes(account.source)) },
     { name: "Investments", color: "series-2", accounts: accounts.filter((account) => account.source === "trading212") },
   ]
     .filter((group) => group.accounts.length)
@@ -165,13 +169,14 @@ function showSummary(forecast, accounts, lastSynced) {
 
   const average = forecast.average_gain;
   const gain = average.kept + average.investment_growth;
+  const isPastGrowthKnown = average.past_investment_growth !== null;
   const pastGain = average.past_kept + average.past_investment_growth;
   setTile("tile-saving", {
     label: `Average gain per month, next ${average.months} months`,
     value: formatWholeMoney(gain),
     "value-tone": moneyTone(gain),
-    note: `${forecast.has_investments ? "Kept plus Trading 212 growth" : "Income minus costs and one-offs"}. Last ${average.months} months: ${formatWholeMoney(pastGain)} per month`,
-    tone: gain >= pastGain ? "good" : "bad",
+    note: `${forecast.has_investments ? "Kept plus Trading 212 growth" : "Income minus costs and one-offs"}. Last ${average.months} months: ${isPastGrowthKnown ? `${formatWholeMoney(pastGain)} per month` : "unknown"}`,
+    tone: !isPastGrowthKnown ? "" : gain >= pastGain ? "good" : "bad",
   });
 
   const investments = forecast.investments;
@@ -182,8 +187,8 @@ function showSummary(forecast, accounts, lastSynced) {
     label: `Trading 212 growth per month, next ${forecast.average_gain.months} months`,
     value: formatWholeMoney(growthPerMonth),
     "value-tone": moneyTone(growthPerMonth),
-    note: `${growth}, on top of ${formatWholeMoney(forecast.average_gain.investment_deposits)} deposits per month. Last ${forecast.average_gain.months} months: ${formatWholeMoney(pastGrowthPerMonth)} per month`,
-    tone: growthPerMonth >= pastGrowthPerMonth ? "good" : "bad",
+    note: `${growth}, on top of ${formatWholeMoney(forecast.average_gain.investment_deposits)} deposits per month. Last ${forecast.average_gain.months} months: ${isPastGrowthKnown ? `${formatWholeMoney(pastGrowthPerMonth)} per month` : "unknown"}`,
+    tone: !isPastGrowthKnown ? "" : growthPerMonth >= pastGrowthPerMonth ? "good" : "bad",
   });
 
   setTile("tile-dividends", {
@@ -249,7 +254,9 @@ function showBreakdowns(forecast) {
     moneyRow("Trading 212 growth", average.investment_growth),
     moneyRow(`Gain per month, next ${average.months} months`, average.kept + average.investment_growth, true),
     moneyRow(`Last ${average.months} months, kept`, average.past_kept),
-    moneyRow(`Last ${average.months} months, Trading 212 growth`, average.past_investment_growth),
+    average.past_investment_growth === null
+      ? { label: `Last ${average.months} months, Trading 212 growth`, value: "Unknown" }
+      : moneyRow(`Last ${average.months} months, Trading 212 growth`, average.past_investment_growth),
   ];
 
   const coming = forecast.average_gain;
@@ -610,7 +617,7 @@ function showTables(forecast, accounts) {
       {
         key: "consent_valid_until",
         label: "Access",
-        format: (validUntil, account) => (account.source === "card" ? `CSV import, up to ${formatDate(account.last_transaction)}` : consentStatus(validUntil)),
+        format: (validUntil, account) => (["card", "savings"].includes(account.source) ? `CSV import, up to ${formatDate(account.last_transaction)}` : consentStatus(validUntil)),
       },
     ],
     rows: accounts,
@@ -796,7 +803,7 @@ async function importFile(event, log) {
       new Request("api/import", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ filename: file.name, content: await file.text() }),
+        body: JSON.stringify({ filename: file.name, content: decodeCsv(await file.arrayBuffer()) }),
       }),
     );
     const lines = result.error ? [`Not imported: ${result.error}`] : result.log;

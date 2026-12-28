@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kasblik overview</title>
+    <script src="../lib/theme.js"></script>
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/base.css" />
+    <link rel="stylesheet" href="overview.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header class="page">
+        <h1>Overview</h1>
+        <a class="secondary" href="../">Forecast and settings</a>
+      </header>
+      <p id="status" class="muted" role="status">Loading</p>
+
+      <div id="overview" class="overview" hidden>
+        <section class="figures" aria-label="Key figures">
+          <article class="card hero" id="net-worth"></article>
+          <article class="card figure" id="average-income"></article>
+          <article class="card figure" id="last-income"></article>
+          <article class="card figure" id="fixed-costs"></article>
+          <article class="card figure" id="growth"></article>
+        </section>
+
+        <div class="spending">
+          <section class="card categories" aria-labelledby="categories-heading">
+            <header class="categories-header">
+              <h2 id="categories-heading">Average monthly expenses</h2>
+              <div class="ranges" id="expense-kind" role="group" aria-label="Kind of expenses"></div>
+            </header>
+            <p class="secondary" id="categories-summary" aria-live="polite"></p>
+            <ul class="legend" id="categories-legend">
+              <li class="recurring">Recurring</li>
+              <li class="incidental">Incidental</li>
+            </ul>
+            <div id="category-bars" class="bars"></div>
+            <p class="muted" id="categories-note"></p>
+          </section>
+
+          <section class="card" aria-labelledby="beneficiaries-heading">
+            <h2 id="beneficiaries-heading">Beneficiaries</h2>
+            <div id="category-filter" class="filter" role="group" aria-label="Show categories"></div>
+            <p class="secondary" id="beneficiaries-summary" aria-live="polite"></p>
+            <table class="beneficiaries">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Categories</th>
+                  <th scope="col">Per month</th>
+                </tr>
+              </thead>
+              <tbody id="beneficiaries"></tbody>
+            </table>
+            <button type="button" class="link" id="show-all" hidden></button>
+          </section>
+        </div>
+      </div>
+
+      <section class="card payments" id="payments" aria-labelledby="payments-heading" hidden>
+        <header>
+          <div>
+            <h2 id="payments-heading"></h2>
+            <p class="secondary" id="payments-summary" aria-live="polite"></p>
+          </div>
+          <div class="payments-controls">
+            <div class="ranges" id="payments-range" role="group" aria-label="Period"></div>
+            <button type="button" class="link" id="payments-table-toggle" aria-pressed="false">Table</button>
+            <button type="button" class="link" id="payments-close">Close</button>
+          </div>
+        </header>
+        <payments-chart id="payments-chart"></payments-chart>
+        <div class="payments-table" id="payments-table" tabindex="0" role="region" aria-label="Payments table" hidden>
+          <table class="beneficiaries">
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Name at the bank</th>
+                <th scope="col">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="payments-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

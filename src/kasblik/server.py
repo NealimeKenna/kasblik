@@ -31,6 +31,7 @@ from kasblik.forecast import budget_line_details, build_forecast, what_if
 from kasblik.importers import IMPORTERS, import_csv
 from kasblik.investments.trading212 import trading212_request
 from kasblik.model import build_model
+from kasblik.overview import overview, payee_payments
 from kasblik.queries import accounts_overview, checked_deposit, timeline
 from kasblik.region import REGIONS, country_of, region
 from kasblik.sync import SYNC_ON_START_AFTER, last_sync_time, sync
@@ -150,6 +151,10 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
             self.send_error(403)
         elif url.path == "/api/dashboard":
             self.send_dashboard()
+        elif url.path == "/api/overview":
+            self.send_overview()
+        elif url.path == "/api/overview/payments":
+            self.send_payee_payments(urllib.parse.parse_qs(url.query))
         elif url.path == "/api/timeline":
             self.send_timeline(urllib.parse.parse_qs(url.query))
         elif url.path == "/api/what-if":
@@ -193,6 +198,18 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
 
     def send_dashboard(self):
         self.send_json(dashboard_data(open_database()))
+
+    def send_overview(self):
+        database = open_database()
+        self.send_json({"region": region(load_config(), database), **overview(database, date.today())})
+
+    def send_payee_payments(self, query):
+        try:
+            payments = payee_payments(open_database(), query["payee"][0], date.today())
+        except (KeyError, ValueError) as error:
+            self.send_error(400, f"Bad payments request: {error}")
+            return
+        self.send_json(payments)
 
     def send_json(self, data):
         body = json.dumps(data).encode()

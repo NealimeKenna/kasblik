@@ -3,6 +3,7 @@ import http.server
 import json
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import pytest
@@ -32,13 +33,14 @@ def request(url, body=None, content_type="application/json", headers=None):
         return error.code, error.read()
 
 
-@pytest.mark.parametrize("path", ["/", "/app.js", "/lib/format.js", "/vendor/chart.umd.min.js"])
+@pytest.mark.parametrize("path", ["/", "/app.js", "/lib/format.js", "/vendor/chart.umd.min.js", "/overview/", "/overview/app.js"])
 def test_dashboard_files_are_served(base_url, path):
     assert request(base_url + path)[0] == 200
 
 
 @pytest.mark.parametrize("path, keys", [
     ("/api/dashboard", {"forecast", "region", "accounts", "last_synced", "transaction_count"}),
+    ("/api/overview", {"region", "period", "net_worth", "income", "fixed_costs", "trading212", "expenses", "beneficiaries"}),
     ("/api/setup", {"enable_banking", "banks", "trading212", "country", "countries", "importers", "tested_banks", "transaction_count"}),
     ("/api/what-if?deposit=20000", {"monthly_deposit", "horizons", "lowest_balance"}),
     ("/api/budget-line?index=0", {"line", "forecast", "transactions"}),
@@ -47,6 +49,12 @@ def test_api_answers(base_url, path, keys):
     status, body = request(base_url + path)
     assert status == 200
     assert keys <= set(json.loads(body))
+
+
+def test_payments_of_every_listed_payee_answer(base_url):
+    for payee in json.loads(request(base_url + "/api/overview")[1])["beneficiaries"]:
+        status, body = request(f"{base_url}/api/overview/payments?{urllib.parse.urlencode({'payee': payee['id']})}")
+        assert (status, json.loads(body)["name"]) == (200, payee["name"])
 
 
 def test_timeline_answers(base_url):
@@ -61,6 +69,8 @@ def test_timeline_answers(base_url):
     "/api/timeline?from=2026-01-01&to=2026-02-01&granularity=year",
     "/api/what-if?deposit=-1",
     "/api/budget-line?index=99",
+    "/api/overview/payments",
+    "/api/overview/payments?payee=name:nobody",
 ])
 def test_bad_requests_are_refused(base_url, path):
     assert request(base_url + path)[0] == 400
